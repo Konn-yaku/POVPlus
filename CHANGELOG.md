@@ -1,5 +1,13 @@
 # Changelog / 更新记录
 
+## 1.8.7.1 — 2026-12-18
+
+- 修复集体动作（GPose）中视点未跟随拍照角色的问题。选中自己时，镜头跟随拍照角色的头部。选中其他角色时，恢复游戏原生镜头。<br>
+  Fixed camera binding in GPose. Select yourself to follow your posed character’s head. Select another character to return to the game camera.
+
+- 在 `/pov` → 通用 → 高级 中开启「集体动作（GPose）中启用视点绑定」。更新会保留原有设置。如果加载旧预设后绑定关闭，请重新开启并保存该预设。<br>
+  Enable **Bind camera position in GPose** under `/pov` → General → Advanced. The update preserves your settings. If an older preset turns binding off, enable it again and save the preset.
+
 ## 1.8.7.0 — 2026-12-12
 
 - 在 `/pov` → 骑乘越肩 → 飞行 → 飞行电影镜头 中，飞行准星改为居中的白点和两条短线。短线随骑乘模型侧倾，原生飞行和使用 AeroFlight 时都能显示。<br>

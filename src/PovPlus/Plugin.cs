@@ -97,6 +97,10 @@ public class Plugin : IDalamudPlugin, IDisposable
 
 	public unsafe bool ShouldDrawGameObjectDetour(CameraBase* thisPtr, GameObject* gameObject, Vector3* sceneCameraPos, Vector3* lookAtVector)
 	{
+        if (Service.ClientState.IsGPosing)
+            return (initialized && Configuration.Setting_ModEnabled && Configuration.Setting_GposeEnabled &&
+                    POVCameraFunctionality.IsBoundPhotoActor((nint)thisPtr, (nint)gameObject)) ||
+                ExecuteEmoteHook2!.Original(thisPtr, gameObject, sceneCameraPos, lookAtVector);
         var localPlayer = Service.ObjectTable.LocalPlayer;
         if (initialized && POVCameraFunctionality.IsEnabled && localPlayer != null)
         {

@@ -6,7 +6,7 @@
 
 See your body and mount in first person, turn and lean naturally, and keep your head's shadow.
 
-A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Current version **1.8.7.0**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
+A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Current version **1.8.7.1**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
 
 See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instructions](docs/BUILD.md) and [AI usage disclosure](docs/AI_USAGE.md) for submission details and the scope of AI-assisted development and artwork.
 
@@ -31,6 +31,7 @@ Manual packages are available in [Releases](https://github.com/pascalial98-hue/P
 
 | Feature | Behavior |
 | --- | --- |
+| GPose camera binding | Enable **Bind camera position in GPose** under `/pov` → General → Advanced. Select yourself to follow your posed character’s head or select another character to use the game camera. This option is off by default and saved with presets. |
 | 3D framing and animated help | Select the camera in Framing and drag its axes to set side, height and distance. Hover over Body-relative view to compare a standing bow with a running lean. |
 | Optional shoulder view | Enable shoulder view in the General page of /pov to cycle through third person, shoulder view and first person with the game's perspective toggle. Shoulder view is off by default. |
 | Shoulder view on mount | Turn on Switch to shoulder view on mount under /pov → General → Perspective switching. This option is off by default. Mounting from first or third person switches to shoulder view. Dismounting restores your previous view unless you switched views manually during the ride. |

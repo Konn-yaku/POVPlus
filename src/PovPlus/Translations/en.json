@@ -292,6 +292,7 @@
   "其他模式与视点辅助线": "Other Modes & Viewpoint Guides",
   "第三人称也启用视点绑定": "Also bind camera position in third person",
   "集体动作（GPose）中启用视点绑定": "Bind camera position in GPose",
+  "选中自己时跟随拍照角色的头部，选中其他角色时使用游戏镜头。此开关随预设保存。": "Follow your posed character’s head when selected. Selecting another character restores the game camera. This setting is saved with presets.",
   "显示头部位置与方向辅助线": "Show head position and direction guides",
   "辅助线需同时启用第三人称视点绑定，并保持此设置窗口打开。": "Guides require third-person camera binding and this settings window to remain open.",
   "重置": "Reset",

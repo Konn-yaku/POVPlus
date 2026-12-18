@@ -2,7 +2,7 @@
 
 ![POV+ Enhanced](https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-preview-v2.png)
 
-**中文 / English · 1.8.7.0** · [English only](README.en.md)
+**中文 / English · 1.8.7.1** · [English only](README.en.md)
 
 基于 Tiraesias 的 POV+ Beta 制作的国服第一人称增强分支。<br>
 An immersive first-person camera for FFXIV CN, built on Tiraesias's POV+ Beta.
@@ -14,6 +14,9 @@ Look down to see your body and clothes, look around naturally, and adjust the vi
 CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.11.25.0000.0000 / Dalamud 15.0.4.2. International clients have not been verified.
 
 ## 功能 / Features
+
+- 在 `/pov` → 通用 → 高级 中开启「集体动作（GPose）中启用视点绑定」。选中自己时，视点跟随拍照角色的头部。选中其他角色时，使用游戏原生镜头。此开关默认关闭，随预设保存。<br>
+  Enable **Bind camera position in GPose** under `/pov` → General → Advanced. Select yourself to follow your posed character’s head or select another character to use the game camera. This option is off by default and saved with presets.
 
 - 在 /pov → 通用 → 视角切换 中开启「上坐骑时自动切换到越肩」（默认关闭）。从第一人称或普通第三人称上坐骑时切到越肩，下坐骑时回到原视角。骑乘中手动切换过视角，就保留最后的选择。<br>
   Turn on Switch to shoulder view on mount under /pov → General → Perspective switching. This option is off by default. Mounting from first or third person switches to shoulder view. Dismounting restores your previous view unless you switched views manually during the ride.

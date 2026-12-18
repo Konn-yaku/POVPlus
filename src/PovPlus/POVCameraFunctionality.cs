@@ -35,6 +35,8 @@ public static class POVCameraFunctionality
     private static Hook<GameCamera.GameCameraVTable.GetCameraPositionDelegate>? positionHook;
     private static nint boundCamera, boundVTable;
     private static CameraSettingOverrides worldOverrides;
+    private static bool poseMode;
+    private static GPoseBinding poseBinding;
     private static FirstPersonSpeedFov speedFov = new();
     private static uint? speedFovFrame;
     private static nint speedFovActor;
@@ -111,6 +113,27 @@ public static class POVCameraFunctionality
     private static bool headFollowBodyFrame;
     private static int headBodyGeneration;
 
+    internal static bool IsBoundPhotoActor(nint camera, nint actor) =>
+        actor != 0 && poseBinding.Camera == camera && poseBinding.Actor == actor;
+
+    private static unsafe void ReleasePhotoBinding()
+    {
+        if (poseBinding.Camera == 0) return;
+        // Only restore a camera that is still in the live manager.
+        var manager = Common.CameraManager;
+        if (manager != null)
+        {
+            foreach (var entry in manager->CS.Cameras)
+            {
+                var camera = (GameCamera*)entry.Value;
+                if ((nint)camera != poseBinding.Camera) continue;
+                poseBinding.Release(ref camera->tilt);
+                return;
+            }
+        }
+        poseBinding = default;
+    }
+
 	private unsafe static void GetCameraPositionDetour(GameCamera* HypostasisCamera, GameObject* target, System.Numerics.Vector3* position, Bool swapPerson)
 	{
         var shoulder = Plugin.P.Shoulder;
@@ -121,44 +144,42 @@ public static class POVCameraFunctionality
         var speedFovActive = world && speedFovLimit > 0 && SpeedFovViewActive(HypostasisCamera);
         if (world && !speedFovActive) RestoreSpeedFov(HypostasisCamera);
         if ((!world && !gpose) || !POVEnabled || !Plugin.P.Configuration.Setting_ModEnabled ||
+            gpose != poseMode || (gpose && !Plugin.P.Configuration.Setting_GposeEnabled) ||
             (!gpose && HypostasisCamera->mode != 0 &&
              (HypostasisCamera->mode != 1 || !Plugin.P.Configuration.Setting_FirstPersonOnly || shoulder?.Active == true)))
         {
             positionHook!.Original(HypostasisCamera, target, position, swapPerson);
-            shoulder?.OffsetPivot(HypostasisCamera, (nint)target, position);
+            if (!gpose) shoulder?.OffsetPivot(HypostasisCamera, (nint)target, position);
             return;
         }
-        // GPose can call this shared routine on its own camera. Its settings
-        // must never replace the world camera's restoration values.
-        CameraSettingOverrides other = default;
-        ref var settings = ref (world ? ref worldOverrides : ref other);
-        BodyRelativeLook.BeginPosition(HypostasisCamera);
-        FirstPersonLimits.Apply(HypostasisCamera);
 		IPlayerCharacter localPlayer = Service.ObjectTable.LocalPlayer;
-		if (localPlayer == null || target == null)
-		{
-            if (speedFovActive) RestoreSpeedFov(HypostasisCamera);
-            positionHook!.Original(HypostasisCamera, target, position, swapPerson);
-			return;
-		}
-		CharacterBase* characterBase = localPlayer.GetCharacterBase();
-		if (characterBase == null || characterBase->Skeleton == null)
-		{
-            if (speedFovActive) RestoreSpeedFov(HypostasisCamera);
-            positionHook!.Original(HypostasisCamera, target, position, swapPerson);
-			return;
-		}
-		Skeleton* skeleton = characterBase->Skeleton;
-		PartialSkeleton* partialSkeletons = skeleton->PartialSkeletons;
-		if (skeleton->PartialSkeletonCount == 0 || partialSkeletons == null || partialSkeletons->GetHavokPose(0) == null)
-		{
-            if (speedFovActive) RestoreSpeedFov(HypostasisCamera);
-            positionHook!.Original(HypostasisCamera, target, position, swapPerson);
-			return;
-		}
-		hkaPose* havokPose = partialSkeletons->GetHavokPose(0);
-        if (!TryFindHead(havokPose, out var boneIndex))
+        ICharacter subject = localPlayer;
+        if (gpose)
         {
+            var scene = FFXIVClientStructs.FFXIV.Client.Graphics.Scene.CameraManager.Instance();
+            if (scene == null || scene->CurrentCamera != &((FFXIVClientStructs.FFXIV.Client.Game.CameraBase*)HypostasisCamera)->SceneCamera)
+            {
+                positionHook!.Original(HypostasisCamera, target, position, swapPerson);
+                return;
+            }
+            subject = Service.ObjectTable[GPoseBinding.PlayerIndex] as ICharacter;
+            if (!GPoseBinding.IsSelf(localPlayer?.Address ?? 0, subject?.Address ?? 0,
+                    Service.Targets.GPoseTarget?.Address ?? 0, (nint)target))
+                subject = null;
+        }
+        else
+        {
+            BodyRelativeLook.BeginPosition(HypostasisCamera);
+            FirstPersonLimits.Apply(HypostasisCamera);
+        }
+        var characterBase = subject == null || (!gpose && target == null) ? null : subject.GetCharacterBase();
+        var skeleton = characterBase == null ? null : characterBase->Skeleton;
+        var havokPose = skeleton == null || skeleton->PartialSkeletonCount is 0 or > 32 ||
+            skeleton->PartialSkeletons == null ? null : skeleton->PartialSkeletons->GetHavokPose(0);
+        if (!TryFindHead(havokPose, out var boneIndex) ||
+            (gpose && (havokPose->ModelPose.Data == null || havokPose->ModelPose.Length <= boneIndex)))
+        {
+            if (gpose) ReleasePhotoBinding();
             if (speedFovActive) RestoreSpeedFov(HypostasisCamera);
             positionHook!.Original(HypostasisCamera, target, position, swapPerson);
             return;
@@ -173,14 +194,13 @@ public static class POVCameraFunctionality
 		System.Numerics.Quaternion quaternion = (PreviousQuarternion = System.Numerics.Quaternion.Normalize(new System.Numerics.Quaternion(ptr->Rotation.X, ptr->Rotation.Y, ptr->Rotation.Z, ptr->Rotation.W)));
 		HasPreviousQuarternion = true;
 		num2 = MathF.Atan2(relForward.Z, relForward.X);
-        UpdateNearPlane();
-        if (world)
+        if (!gpose)
         {
-            settings.Fov.Apply(ref HypostasisCamera->currentFoV, ref HypostasisCamera->minFoV, ref HypostasisCamera->maxFoV,
+            UpdateNearPlane();
+            worldOverrides.Fov.Apply(ref HypostasisCamera->currentFoV, ref HypostasisCamera->minFoV, ref HypostasisCamera->maxFoV,
                 Plugin.P.Configuration.Setting_FOV);
             if (speedFovActive) ApplySpeedFov(HypostasisCamera, localPlayer, speedFovLimit);
         }
-        else HypostasisCamera->minFoV = Plugin.P.Configuration.Setting_FOV;
 		System.Numerics.Quaternion quaternion2 = System.Numerics.Quaternion.Normalize(System.Numerics.Quaternion.Normalize(rotation) * quaternion);
 		System.Numerics.Vector3 position2 = new System.Numerics.Vector3(ptr->Translation.X, ptr->Translation.Y, ptr->Translation.Z);
 		FFXIVClientStructs.FFXIV.Common.Math.Vector3 position3 = skeleton->Transform.Position;
@@ -197,15 +217,31 @@ public static class POVCameraFunctionality
 		System.Numerics.Vector3 vector4 = System.Numerics.Vector3.TransformNormal(normal3, matrix);
 		System.Numerics.Vector3 vector5 = new System.Numerics.Vector3(vector5.X = Plugin.P.Configuration.SETTINGS_CameraOffsetX, vector5.Y = Plugin.P.Configuration.SETTINGS_CameraOffsetY, vector5.Z = Plugin.P.Configuration.SETTINGS_CameraOffsetZ);
 		System.Numerics.Vector3 vector6 = vector4 * vector5.X + vector3 * vector5.Y + vector2 * vector5.Z;
-		GlobalVars.BoneLocation = FirstPersonMath.HeadCameraPosition(position2, quaternion, matrix, vector5);
-        var bodyFrame = BodyRelativeLook.Sample(HypostasisCamera, localPlayer.Address, (nint)characterBase,
-            havokPose, rotation, localPlayer.Rotation, localPlayer.Position, quaternion, out var headForFollow);
+        var eye = FirstPersonMath.HeadCameraPosition(position2, quaternion, matrix, vector5);
+        if (gpose && !BodyPoseMath.Finite(eye))
+        {
+            ReleasePhotoBinding();
+            positionHook!.Original(HypostasisCamera, target, position, swapPerson);
+            return;
+        }
+        GlobalVars.BoneLocation = eye;
+        var headForFollow = quaternion;
+        var bodyFrame = !gpose && BodyRelativeLook.Sample(HypostasisCamera, localPlayer.Address, (nint)characterBase,
+            havokPose, rotation, localPlayer.Rotation, localPlayer.Position, quaternion, out headForFollow);
         // Keep the original head-bound viewpoint and follow relative head motion.
         if (bodyFrame) quaternion = headForFollow;
-        var rebaseHeadFollow = headFollowBodyFrame != bodyFrame ||
+        if (gpose && poseBinding.Camera != (nint)HypostasisCamera) ReleasePhotoBinding();
+        var newPhoto = gpose && poseBinding.Begin((nint)HypostasisCamera, subject.Address, (nint)skeleton);
+        var rebaseHeadFollow = newPhoto || headFollowBodyFrame != bodyFrame ||
             (bodyFrame && headBodyGeneration != BodyRelativeLook.Generation);
         if (rebaseHeadFollow)
         {
+            if (newPhoto)
+            {
+                yawWeight.Reset();
+                pitchWeight.Reset();
+                Service.Log.Debug("POV+ GPose viewpoint bound to the player's photo model.");
+            }
             HypostasisCamera->currentHRotation -= yawWeight.Update(0, 0, false);
             HypostasisCamera->currentVRotation += pitchWeight.Update(0, 0, false);
             AccumulatedYaw = YawChaser = AccumulatedPitch = PitchChaser = AccumulatedRoll = RollChaser = 0;
@@ -266,13 +302,12 @@ public static class POVCameraFunctionality
             Plugin.P.Configuration.HeadPitchWeight, Plugin.P.Configuration.PitchEnabled);
 		PreviousPitch = num13;
 		HasPreviousPitch = true;
-        // Only the separate GPose camera uses the legacy unrestricted range here.
-        // The first-person input and render callbacks share one owner for world pitch.
-        if (!world)
-            settings.Pitch.Apply(ref HypostasisCamera->minVRotation, ref HypostasisCamera->maxVRotation, -90f, 90f);
         // Clamp again after animation-driven yaw/pitch, before computing camera tilt.
-        FirstPersonLimits.Apply(HypostasisCamera);
-		GlobalVars.BoneLocation += UpdateLookDownLean(HypostasisCamera, characterBase, localPlayer);
+        if (!gpose)
+        {
+            FirstPersonLimits.Apply(HypostasisCamera);
+            GlobalVars.BoneLocation += UpdateLookDownLean(HypostasisCamera, characterBase, localPlayer);
+        }
 		GlobalVars.DEBUG_YawCameraEnd = GlobalVars.BoneLocation + vector2 * num6;
 		GlobalVars.DEBUG_PitchCameraEnd = GlobalVars.BoneLocation + vector4 * num6;
 		GlobalVars.DEBUG_RollCameraEnd = GlobalVars.BoneLocation + vector3 * num6;
@@ -303,7 +338,15 @@ public static class POVCameraFunctionality
 		bool flag = (int)MathF.Floor((HypostasisCamera->currentVRotation + (float)Math.PI / 2f) / (float)Math.PI) % 2 == 0;
 		// Body mode supplies a pole-safe up vector to the render camera itself.
 		float num20 = (bodyFrame || flag ? 0f : ((float)Math.PI));
-        settings.Tilt.Apply(ref HypostasisCamera->tilt, num20 + Plugin.P.Configuration.CameraTiltOffset - num17);
+        if (gpose)
+        {
+            // The posed skeleton already contains editor translations. Applying the
+            // world target's motion delta again makes the camera jump when posing.
+            poseBinding.ApplyTilt(ref HypostasisCamera->tilt, Plugin.P.Configuration.CameraTiltOffset - num17);
+            *position = GlobalVars.BoneLocation;
+            return;
+        }
+        worldOverrides.Tilt.Apply(ref HypostasisCamera->tilt, num20 + Plugin.P.Configuration.CameraTiltOffset - num17);
 		PreviousHemisphere = flag;
 		HasPreviousHemisphere = true;
 		System.Numerics.Vector3 vector9 = GlobalVars.BoneLocation + ((System.Numerics.Vector3)target->Position - PrevCameraTargetPosition);
@@ -352,7 +395,7 @@ public static class POVCameraFunctionality
         headIndex = -1;
     }
 
-    public static void EnablePOVCamera()
+    public static void EnablePOVCamera(bool gpose = false)
     {
         var bodyHook = Plugin.P.ExecuteEmoteHook2;
         if (positionHook == null || bodyHook == null) return;
@@ -361,6 +404,7 @@ public static class POVCameraFunctionality
         if (!positionHook.IsEnabled) positionHook.Enable();
         if (!bodyHook.IsEnabled) bodyHook.Enable();
         if (POVEnabled) return;
+        poseMode = gpose;
         ResetLookDownLean();
         BodyRelativeLook.Reset();
         headFollowBodyFrame = false;
@@ -381,6 +425,8 @@ public static class POVCameraFunctionality
     {
         var wasEnabled = POVEnabled;
         POVEnabled = false;
+        ReleasePhotoBinding();
+        poseMode = false;
         RestoreNearPlane();
         if (speedFovActor != 0 && RuntimeCameraMatches()) RestoreSpeedFov(Common.CameraManager->worldCamera);
         else if (speedFovActor != 0)

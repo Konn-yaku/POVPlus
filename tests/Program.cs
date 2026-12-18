@@ -16,6 +16,7 @@ internal static partial class Program
 
     private static unsafe void Main()
     {
+        TestGPoseBinding();
         var r = FirstPersonMath.DegreesToRadians;
         var side = 80 * r;
         Check(Near(FirstPersonMath.ClampYaw(150 * r, 0, side), side), "Right boundary");

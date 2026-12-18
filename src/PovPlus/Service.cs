@@ -40,6 +40,9 @@ public class Service
 	[PluginService]
 	public static IObjectTable ObjectTable { get; private set; }
 
+    [PluginService]
+    internal static ITargetManager Targets { get; private set; }
+
 	[PluginService]
 	internal static IGameGui GameGui { get; private set; }
 

@@ -228,7 +228,8 @@ public partial class MainWindow : Window, IDisposable
         Card("高级", () =>
         {
             Toggle("第三人称也启用视点绑定", ref Config.Setting_FirstPersonOnly);
-            Toggle("集体动作（GPose）中启用视点绑定", ref Config.Setting_GposeEnabled);
+            Toggle("集体动作（GPose）中启用视点绑定", ref Config.Setting_GposeEnabled,
+                "选中自己时跟随拍照角色的头部，选中其他角色时使用游戏镜头。此开关随预设保存。");
             Toggle("显示头部位置与方向辅助线", ref Config.SETTINGS_ShowCameraLocation);
         }, () => { Config.Setting_FirstPersonOnly = Config.Setting_GposeEnabled = Config.SETTINGS_ShowCameraLocation = false; },
         "辅助线需同时启用第三人称视点绑定，并保持此设置窗口打开。", advancedOpen, () => advancedOpen = !advancedOpen, disclosure: true);
