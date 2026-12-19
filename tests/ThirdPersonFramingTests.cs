@@ -12,10 +12,11 @@ internal static partial class Program
                 new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw)));
 
         static (float peak, float after, float reverse, float jump) Run(int fps, float sign,
-            float amount = 5, float recovery = 0.7f)
+            float amount = 5, float recovery = 0.7f, int stride = 1)
         {
             var rig = new ThirdPersonFraming();
             var pos = Vector3.Zero;
+            var sample = pos;
             float yaw = 0, peak = 0, after = 0, reverse = 0, jump = 0, previous = 0;
             for (int i = 0; i < 6 * fps; i++)
             {
@@ -25,7 +26,8 @@ internal static partial class Program
                 var rate = t is >= 1 and < 2 ? 2.8f : t is >= 3 and < 4 ? -2.8f : 0;
                 yaw = FirstPersonMath.Wrap(yaw - sign * rate / fps);
                 pos += new Vector3(-MathF.Sin(yaw), 0, -MathF.Cos(yaw)) * (6f / fps);
-                rig.Update(1, pos, false, yaw, 1f / fps, false, amount, recovery);
+                if (i % stride == 0) sample = pos;
+                rig.Update(1, sample, false, yaw, 1f / fps, false, amount, recovery);
                 var offset = Read(rig, yaw);
                 Check(float.IsFinite(offset) && Math.Abs(offset) <= amount * .01f + 1e-5f, "Bounded third-person framing");
                 if (i == 2 * fps - 1) peak = offset;
@@ -38,9 +40,50 @@ internal static partial class Program
             return (peak, after, reverse, jump);
         }
 
+        static float KeyCycle(int fps, float period, Vector3[] keys, float smoothing = 0, int stride = 1)
+        {
+            var rig = new ThirdPersonFraming();
+            var pos = new Vector3(700, 0, -700);
+            var sample = pos;
+            var dt = 1f / fps;
+            var direction = Vector3.Zero;
+            var peak = 0f;
+            rig.Update(1, pos, false, 0, dt, false, 3, .7f);
+            for (var i = 0; i < 6 * fps; i++)
+            {
+                var input = i < 5 * fps ? keys[(int)(i * dt / period) % keys.Length] : Vector3.Zero;
+                direction = smoothing > 0 ? Vector3.Lerp(direction, input, 1 - MathF.Exp(-dt / smoothing)) : input;
+                pos += direction * (6 * dt);
+                if (i % stride == 0) sample = pos;
+                rig.Update(1, sample, false, 0, dt, false, 3, .7f);
+                peak = Math.Max(peak, Math.Abs(Read(rig, 0)));
+            }
+            return peak;
+        }
+
+        var w = -Vector3.UnitZ;
+        var d = Vector3.UnitX;
+        Vector3[] circle = [w, -d, -w, d];
+        Vector3[] diagonal = [w, Vector3.Normalize(w + d), w, Vector3.Normalize(w - d)];
+        Vector3[] alternating = [-d, d];
         var reference = Run(60, 1);
         foreach (var fps in new[] { 30, 60, 144, 240 })
         {
+            // A press, release, or reversal should not use the lead reserved
+            // for sustained bends, even when the engine smooths the input.
+            foreach (var period in new[] { .06f, .1f, .15f, .2f })
+            {
+                foreach (var cycle in new[] { circle, diagonal, alternating })
+                {
+                    Check(KeyCycle(fps, period, cycle) < .0008f, "Rapid WASD changes barely shift the frame");
+                    Check(KeyCycle(fps, period, cycle, .05f) < .0025f, "Eased taps stay below 0.25% of screen width");
+                    Check(KeyCycle(fps, period, cycle, .10f, 2) < .0025f, "Repeated samples do not amplify strafing");
+                }
+            }
+            Check(KeyCycle(fps, .1f, [w, -w]) == 0, "Forward and reverse never create lateral lead");
+            var sparse = Run(fps, 1, stride: Math.Max(2, fps / 60));
+            Check(sparse.peak > .043f && sparse.reverse < -.043f && sparse.jump * fps < .36f,
+                "Sustained bends still lead smoothly with repeated position samples");
             var a = Run(fps, 1);
             var b = Run(fps, -1);
             Check(a.peak > .043f && a.reverse < -.043f && a.after > 0 && a.after < .02f, "Lead into either bend and settle gradually");
@@ -68,7 +111,7 @@ internal static partial class Program
                 pan.Update(1, p += new Vector3(.1f, 0, 0), ride, 0, 1f / 60, free, 5, .7f);
         }
         Travel(120);
-        Check(Read(pan, 0) is > .014f and < .016f, "Strafing leads less than turning");
+        Check(Read(pan, 0) is > .0029f and < .0031f, "Sustained strafe uses only 6% of turn lead");
         var near = pan.Offset(1, 0, 3, .75f, 2);
         var far = pan.Offset(1, 0, 6, .75f, 2);
         Check(near.Y == 0 && near.Z == 0 && Near(near.X * 2, far.X), "Only translate horizontally, compensating zoom");

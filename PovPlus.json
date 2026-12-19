@@ -2,7 +2,7 @@
   "Author": "Tiraesias; Enhanced fork: pascalial98-hue",
   "Name": "POV+ Enhanced",
   "InternalName": "PovPlus",
-  "AssemblyVersion": "1.8.9.0",
+  "AssemblyVersion": "1.8.9.1",
   "Description": "第一人称可见身体，越肩可自由观察，支持镜头预设。\nSee your body in first person, look around in shoulder view, and save camera presets.",
   "ApplicableVersion": "any",
   "RepoUrl": "https://github.com/pascalial98-hue/POVPlus",
@@ -20,7 +20,7 @@
   "CanUnloadAsync": false,
   "LoadPriority": 0,
   "Punchline": "第一人称可见身体，越肩可自由观察，支持镜头预设。 / See your body in first person, look around in shoulder view, and save camera presets.",
-  "Changelog": "1.8.9.0\n新增「第三人称电影镜头」，可在 /pov → 通用 中开启。转弯时镜头轻轻移向弯道前方，直行或停步后平滑回中。横移幅度和回中时间可调，默认关闭。\nEnable Cinematic third person under /pov → General. The camera pans gently into turns and recenters as you straighten out or stop. Adjust horizontal shift and recenter time. Off by default.",
+  "Changelog": "1.8.9.1\n第三人称电影镜头在连续点按 WASD 时更稳定。持续按住 A/D 侧移时，镜头横移幅度降低 80%。随角色转动视角跑弯时，仍可达到设定幅度。\nCinematic third person now filters rapid WASD taps. Holding A/D shifts the camera 80% less. Turning with your character still allows the full configured shift.",
   "AcceptsFeedback": false,
   "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-icon-v1.png",
   "ImageUrls": [

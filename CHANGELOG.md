@@ -1,5 +1,13 @@
 # Changelog / 更新记录
 
+## 1.8.9.1 — 2026-12-19
+
+- 改善「第三人称电影镜头」在连续点按 WASD 时的稳定性。快速换向或松开侧移键时，镜头不再把每次方向变化都当作急转弯。<br>
+  **Cinematic third person** now filters brief changes of direction, reducing camera sway when you tap WASD or release a strafe key.
+
+- 持续按住 A 或 D 侧移时，镜头横移幅度降低 80%。随角色转动视角跑弯时，仍可达到设定的横移幅度。原有预设和回中时间保持不变。<br>
+  Holding A or D now shifts the camera 80% less. Turning the camera with your character through a bend still allows the full configured shift. Your presets and recenter time stay the same.
+
 ## 1.8.9.0 — 2026-12-19
 
 - 在 `/pov` → 通用 中新增「第三人称电影镜头」，默认关闭。移动中转弯时，镜头轻轻向弯道内侧平移，让你看清前方的路。直行或停步后，镜头平滑回中。<br>
