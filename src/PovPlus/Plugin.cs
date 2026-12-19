@@ -138,7 +138,7 @@ public class Plugin : IDalamudPlugin, IDisposable
 	{
         if (disposed) return;
         if (!Configuration.Setting_ModEnabled) shoulderCycle.Reset();
-        else shoulderCycle.Configure(Configuration.ShoulderCycleEnabled, Configuration.ShoulderOnMount);
+        else shoulderCycle.Configure(Configuration.ShoulderCycleEnabled, Configuration.ShoulderOnMount, Configuration.ShoulderOnMove);
         if (initialized && !POVCameraFunctionality.RuntimeCameraMatches()) initialization.Reset(CleanupRuntime);
         if (!initialization.Ensure(Environment.TickCount64, RuntimeAvailable, Initialize, CleanupRuntime,
             ex => Service.Log.Error(ex, "POV+ runtime initialization failed; retrying after login readiness."))) return;

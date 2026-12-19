@@ -174,16 +174,23 @@ internal sealed class ShoulderCycle
     private bool? wasRiding;
     private PovPerspective? restore;
     internal bool Automatic => restore.HasValue;
+    private ShoulderMovementSwitch movement;
+    internal bool MovementAutomatic { get; private set; }
     internal float FirstPersonDistance { get; private set; }
 
-    internal void Configure(bool includeShoulder, bool onMount)
+    internal void Configure(bool includeShoulder, bool onMount, bool onMove = false)
     {
         if (!onMount)
         {
             wasRiding = null;
             restore = null;
         }
-        if (!includeShoulder && !Automatic) Active = false;
+        if (!onMove)
+        {
+            movement = default;
+            if (MovementAutomatic) Active = MovementAutomatic = false;
+        }
+        if (!includeShoulder && !Automatic && !MovementAutomatic) Active = false;
     }
 
     internal bool AllowToggle(uint frame, bool thirdPerson, bool includeShoulder = true)
@@ -193,8 +200,37 @@ internal sealed class ShoulderCycle
         // The first deliberate toggle cancels the return for the entire ride,
         // even if the player later cycles back to shoulder view.
         restore = null;
+        MovementAutomatic = false;
+        movement.ManualOverride();
         Active = includeShoulder && thirdPerson && !Active;
         return allowNative = !Active;
+    }
+
+    internal PovPerspective? MovementTarget(uint frame, nint player, Vector3 position, float dt,
+        bool riding, bool onMount, bool firstPerson)
+    {
+        if (Automatic || (onMount && riding))
+        {
+            // A ride owns its own return view, including the option to stay
+            // in shoulder view while hovering or parked.
+            movement = default;
+            return null;
+        }
+        var enter = movement.Sample(player, position, dt, riding, MovementAutomatic,
+            firstPerson || lastFrame == frame);
+        if (!enter.HasValue) return null;
+        if (enter.Value && !Active) return PovPerspective.Shoulder;
+        // Only undo an entry made by this automation. Walking in a manually
+        // selected shoulder view never gives it ownership of that view.
+        if (!enter.Value && MovementAutomatic) return PovPerspective.ThirdPerson;
+        movement.Complete();
+        return null;
+    }
+
+    internal void CompleteMovementSwitch(PovPerspective target)
+    {
+        Active = MovementAutomatic = target == PovPerspective.Shoulder;
+        movement.Complete();
     }
 
     // Only consume a mount edge when the switch succeeds. Camera permission
@@ -213,6 +249,8 @@ internal sealed class ShoulderCycle
 
     internal void CompleteMountSwitch(PovPerspective from, float firstPersonDistance = 0)
     {
+        movement = default;
+        MovementAutomatic = false;
         Active = from != PovPerspective.Shoulder;
         wasRiding = Active;
         restore = Active ? from : null;
@@ -223,11 +261,14 @@ internal sealed class ShoulderCycle
     // Keep a return that is already owned by this ride across a zone change.
     internal void SuspendMountDetection()
     {
+        movement = default;
         if (!Automatic) wasRiding = null;
     }
 
     internal void Reset()
     {
+        movement = default;
+        MovementAutomatic = false;
         Active = false;
         lastFrame = null;
         wasRiding = null;

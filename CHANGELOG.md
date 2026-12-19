@@ -1,5 +1,16 @@
 # Changelog / 更新记录
 
+## 1.8.8.0 — 2026-12-19
+
+- 在 `/pov` → 通用 → 视角切换 中新增「移动时自动切换到越肩」，默认关闭，随镜头预设保存。无需将越肩加入手动切换循环。<br>
+  Enable **Switch to shoulder view while moving** under `/pov` → General → Perspective switching. This option is off by default, saves with camera presets and works even when shoulder view is outside the manual cycle.
+
+- 从第三人称持续移动约 0.08 秒后自动切入越肩，停稳约 0.45 秒后回到第三人称。短暂停步或换方向时镜头保持稳定。自动切换沿用已有的过渡时间，不播放切换音效。<br>
+  Start moving in third person for about 0.08 seconds to enter shoulder view. Stop for about 0.45 seconds to return. Brief pauses and turns keep the camera steady. Automatic switches use your transition duration and play no sound.
+
+- 手动选择越肩后，停下仍保持越肩。移动中手动切回第三人称，下次起步才会再次自动切换。第一人称不受此功能影响。如果同时开启「上坐骑时自动切换到越肩」，骑乘期间优先使用坐骑设置。<br>
+  Choose shoulder view manually and it stays on when you stop. Switch back to third person while moving and it stays there until you stop and start again. This feature leaves first person alone. **Switch to shoulder view on mount** takes priority while riding if both options are enabled.
+
 ## 1.8.7.1 — 2026-12-18
 
 - 修复集体动作（GPose）中视点未跟随拍照角色的问题。选中自己时，镜头跟随拍照角色的头部。选中其他角色时，恢复游戏原生镜头。<br>

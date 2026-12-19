@@ -11,6 +11,7 @@ internal static partial class Program
         TestSpeedZoomTransitions();
         TestShoulderFreeLook();
         TestMountPerspective();
+        TestMovementPerspective();
         TestShoulderPerspectiveBlend();
         TestCameraLensOwnership();
         TestGlideLens();
