@@ -6,7 +6,7 @@
 
 See your body and mount in first person, turn and lean naturally, and keep your head's shadow.
 
-A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Current version **1.8.8.0**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
+A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Current version **1.8.9.0**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
 
 See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instructions](docs/BUILD.md) and [AI usage disclosure](docs/AI_USAGE.md) for submission details and the scope of AI-assisted development and artwork.
 
@@ -31,6 +31,7 @@ Manual packages are available in [Releases](https://github.com/pascalial98-hue/P
 
 | Feature | Behavior |
 | --- | --- |
+| Cinematic third person | Enable **Cinematic third person** under `/pov` → General. The camera pans gently into turns and recenters as you straighten out or stop. This option is off by default. Adjust horizontal shift (5% of screen width by default) and recenter time (0.70 seconds). |
 | Shoulder view while moving | Enable **Switch to shoulder view while moving** under `/pov` → General → Perspective switching. This option is off by default. Start moving in third person to enter shoulder view and stop to return. Manually selected shoulder view stays on. First person is unaffected. The mount option takes priority while riding if both are enabled. |
 | GPose camera binding | Enable **Bind camera position in GPose** under `/pov` → General → Advanced. Select yourself to follow your posed character’s head or select another character to use the game camera. This option is off by default and saved with presets. |
 | 3D framing and animated help | Select the camera in Framing and drag its axes to set side, height and distance. Hover over Body-relative view to compare a standing bow with a running lean. |

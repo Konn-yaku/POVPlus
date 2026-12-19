@@ -1,5 +1,16 @@
 # Changelog / 更新记录
 
+## 1.8.9.0 — 2026-12-19
+
+- 在 `/pov` → 通用 中新增「第三人称电影镜头」，默认关闭。移动中转弯时，镜头轻轻向弯道内侧平移，让你看清前方的路。直行或停步后，镜头平滑回中。<br>
+  Enable **Cinematic third person** under `/pov` → General. The camera pans gently into turns to show more of the road ahead, then eases back to center as you straighten out or stop. This option is off by default.
+
+- 「横移幅度」默认设为画面宽度的 5%，「回中时间」默认 0.70 秒。悬停可查看动态演示，两项参数和开关都随镜头预设保存。<br>
+  **Horizontal shift** defaults to 5% of the screen width and **Recenter time** to 0.70 seconds. Hover over a control for an animated preview. Camera presets save both values and the toggle.
+
+- 仅在普通第三人称下生效，保留原有缩放和视场角。切入越肩、第一人称或集体动作（GPose）时暂停。<br>
+  The effect keeps your existing zoom and field of view. It pauses in shoulder view, first person and GPose.
+
 ## 1.8.8.0 — 2026-12-19
 
 - 在 `/pov` → 通用 → 视角切换 中新增「移动时自动切换到越肩」，默认关闭，随镜头预设保存。无需将越肩加入手动切换循环。<br>

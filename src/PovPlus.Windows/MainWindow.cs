@@ -228,6 +228,20 @@ public partial class MainWindow : Window, IDisposable
             Config.PerspectiveTransitionSeconds = Factory.PerspectiveTransitionSeconds;
         },
         "开启越肩后，按游戏的视角切换键可依次切换第三人称、越肩和第一人称。");
+        Card("第三人称电影镜头", () =>
+        {
+            Slider("横移幅度", ref Config.ThirdPersonLeadPercent, 0, ThirdPersonFraming.MaxPercent,
+                ThirdPersonFraming.DefaultPercent, "%.1f%%", help: "按画面宽度设置最大横移幅度。侧移时轻微偏移，急转时更明显。");
+            Slider("回中时间", ref Config.ThirdPersonReturnSeconds, ThirdPersonFraming.MinReturn,
+                ThirdPersonFraming.MaxReturn, ThirdPersonFraming.DefaultReturn, "%.2f s");
+        }, () =>
+        {
+            Config.ThirdPersonFramingEnabled = false;
+            Config.ThirdPersonLeadPercent = ThirdPersonFraming.DefaultPercent;
+            Config.ThirdPersonReturnSeconds = ThirdPersonFraming.DefaultReturn;
+        }, "普通第三人称下，镜头向转弯方向轻移，给前方留出空间。直行或停下后平滑回中。切入越肩或第一人称时暂停。",
+        Config.ThirdPersonFramingEnabled, () => { Config.ThirdPersonFramingEnabled = !Config.ThirdPersonFramingEnabled; Config.Save(); },
+        demo: DemoGroup.ThirdPerson);
         Card("高级", () =>
         {
             Toggle("第三人称也启用视点绑定", ref Config.Setting_FirstPersonOnly);

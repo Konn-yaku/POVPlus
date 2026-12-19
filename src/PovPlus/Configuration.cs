@@ -14,6 +14,9 @@ public class Configuration : IPluginConfiguration
     public bool ShoulderCycleEnabled;
     public bool ShoulderOnMove;
     public bool ShoulderOnMount;
+    public bool ThirdPersonFramingEnabled;
+    public float ThirdPersonLeadPercent = ThirdPersonFraming.DefaultPercent;
+    public float ThirdPersonReturnSeconds = ThirdPersonFraming.DefaultReturn;
     public bool ShoulderFlightFramingEnabled;
     private FlightReticleMode flightReticle;
     public FlightReticleMode ShoulderFlightReticle

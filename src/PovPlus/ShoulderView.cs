@@ -47,6 +47,7 @@ internal sealed unsafe class ShoulderView : IDisposable
     private readonly ShoulderSpeedZoom speedZoom = new();
     private readonly ShoulderFlightMotion flight = new();
     private readonly ShoulderFlightFraming flightFraming = new();
+    private readonly ThirdPersonFraming thirdPerson = new();
     private Vector3 flightOrbitOffset, flightTranslation;
     private bool RenderSway => flightFraming.Active && finishPerspective != null && BodyRelativeLook.RenderAvailable;
     private FlightReticle reticle;
@@ -451,7 +452,7 @@ internal sealed unsafe class ShoulderView : IDisposable
             {
                 if (flightFraming.TryOrbit(*eye, *lookAt, blend, out var orbitEye))
                 {
-                    var swing = ClearFlightPath(*eye, orbitEye - *eye);
+                    var swing = ClearCameraPath(*eye, orbitEye - *eye);
                     var boom = *eye + swing - *lookAt;
                     var lengthToEye = boom.Length();
                     if (swing != Vector3.Zero && lengthToEye > 0.1f &&
@@ -465,7 +466,7 @@ internal sealed unsafe class ShoulderView : IDisposable
                     var baseFov = ((Camera*)camera)->MaxFoV;
                     var lens = render != null && Config.ShoulderGlideFovEnabled ? render->FoV : baseFov;
                     var shift = ShoulderFlightFraming.Translation(flight.Sway, *lookAt - origin, baseFov, lens);
-                    flightTranslation = ClearFlightPath(origin, shift * blend);
+                    flightTranslation = ClearCameraPath(origin, shift * blend);
                 }
             }
             if (!applies) return;
@@ -492,9 +493,9 @@ internal sealed unsafe class ShoulderView : IDisposable
         catch (Exception ex) { Stop(ex); }
     }
 
-    // The native trace only covers the original eye. Leave a small margin
-    // when either the cinematic orbit or the air motion approaches a wall.
-    private static Vector3 ClearFlightPath(Vector3 origin, Vector3 displacement)
+    // Guard the additional path to the shifted pivot or eye. The native
+    // camera still handles obstructions along the third-person boom.
+    private static Vector3 ClearCameraPath(Vector3 origin, Vector3 displacement)
     {
         var length = displacement.Length();
         if (!float.IsFinite(length) || length < 0.0001f) return default;
@@ -520,6 +521,7 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     private void Attach(bool perspectiveOwnsEntry = false)
     {
+        thirdPerson.Reset();
         actor = Service.ObjectTable.LocalPlayer!.Address;
         riding = IsRiding();
         mountWeight = riding ? 1 : 0;
@@ -586,7 +588,7 @@ internal sealed unsafe class ShoulderView : IDisposable
         if (Failed) return;
         try
         {
-            if ((cycle.Active || Config.ShoulderOnMount || Config.ShoulderOnMove) && !InWorld())
+            if ((cycle.Active || Config.ShoulderOnMount || Config.ShoulderOnMove || Config.ThirdPersonFramingEnabled) && !InWorld())
             {
                 // The destination can replace both the local actor and the world
                 // camera. Keep only the mode selection while no player camera is ready.
@@ -598,6 +600,16 @@ internal sealed unsafe class ShoulderView : IDisposable
             if (!cycle.Active)
             {
                 if (actor != 0) RestoreZoom();
+                if (Config.ThirdPersonFramingEnabled && owner->mode == 1)
+                {
+                    var local = Service.ObjectTable.LocalPlayer!;
+                    var input = InputManager.Instance();
+                    var looking = input != null && ShoulderFreeLook.LeftDrag(input->MouseButtonHoldStateRaw, input->MouseDragActive);
+                    thirdPerson.Update(local.Address, local.Position, IsRiding(), owner->currentHRotation,
+                        (float)Service.Framework.UpdateDelta.TotalSeconds, looking,
+                        Config.ThirdPersonLeadPercent, Config.ThirdPersonReturnSeconds);
+                }
+                else thirdPerson.Reset();
                 return;
             }
             if (owner->mode != 1)
@@ -658,18 +670,31 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     internal void OffsetPivot(GameCamera* camera, nint target, Vector3* position)
     {
-        if (!Active || camera != owner || camera->mode != 1 || position == null) return;
+        if (camera != owner || camera->mode != 1 || position == null || Failed) return;
+        if (!Active && (!Config.ThirdPersonFramingEnabled || cycle.Active)) return;
         try
         {
-            if (!InWorld()) return;
+            if (!InWorld() || !float.IsFinite(position->X) || !float.IsFinite(position->Y) || !float.IsFinite(position->Z)) return;
+            var player = Service.ObjectTable.LocalPlayer!;
+            if (!Active)
+            {
+                if (target != player.Address)
+                {
+                    if (!IsRiding() || target == 0 || target != (nint)((NativeCharacter*)player.Address)->Mount.MountObject) return;
+                }
+                var lens = ((CameraBase*)camera)->SceneCamera.RenderCamera;
+                if (lens == null) return;
+                var pan = thirdPerson.Offset(player.Address, camera->currentHRotation, camera->interpolatedZoom,
+                    lens->FoV, lens->AspectRatio);
+                *position += ClearCameraPath(*position, pan);
+                return;
+            }
             // The native camera reads its requested distance immediately after
             // this callback, including wheel input later than the framework tick.
             UpdateDistance();
-            var player = Service.ObjectTable.LocalPlayer!;
             if (actor != player.Address) return;
             var mount = ((NativeCharacter*)actor)->Mount.MountObject;
             if (target != actor && !(riding && mount != null && target == (nint)mount)) return;
-            if (!float.IsFinite(position->X) || !float.IsFinite(position->Y) || !float.IsFinite(position->Z)) return;
             var framework = Framework.Instance();
             var foot = Config.WalkingShoulder;
             var mounted = Config.MountedShoulder;
@@ -719,15 +744,7 @@ internal sealed unsafe class ShoulderView : IDisposable
             if (flight.Sway != Vector2.Zero && !RenderSway)
                 offset += Vector3.Transform(new Vector3(flight.Sway, 0), Quaternion.CreateFromAxisAngle(Vector3.UnitY, camera->currentHRotation));
             offset.Y += (1 - mountWeight) * walkHeightCorrection;
-            offset *= blend;
-            var length = offset.Length();
-            if (length < 0.0001f) return;
-            var direction = offset / length;
-            // Guard the short sideways path to the new pivot. The native camera
-            // continues to resolve obstructions between that pivot and the eye.
-            if (BGCollisionModule.RaycastMaterialFilter(*position, direction, out var hit, length + 0.08f))
-                length = Math.Clamp(Vector3.Dot((Vector3)hit.Point - *position, direction) - 0.08f, 0, length);
-            *position += direction * length;
+            *position += ClearCameraPath(*position, offset * blend);
         }
         catch (Exception ex) { Stop(ex); }
     }
@@ -808,6 +825,7 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     internal void Suspend()
     {
+        thirdPerson.Reset();
         cycle.SuspendMountDetection();
         perspective.Reset();
         if (actor != 0) RestoreZoom(preserveExternal: true);
@@ -815,6 +833,7 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     internal void Reset()
     {
+        thirdPerson.Reset();
         perspective.Reset();
         RestoreZoom();
         cycle.Reset();

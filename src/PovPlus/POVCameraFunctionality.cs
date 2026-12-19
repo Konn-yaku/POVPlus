@@ -353,6 +353,9 @@ public static class POVCameraFunctionality
 		System.Numerics.Vector3 vector10 = *position;
 		System.Numerics.Vector3 vector11 = vector9 - CurrentCameraLocation;
 		*position = vector9;
+        // With third-person head binding the game's native pivot path is skipped.
+        if (HypostasisCamera->mode == 1 && Plugin.P.Configuration.ThirdPersonFramingEnabled)
+            shoulder?.OffsetPivot(HypostasisCamera, (nint)target, position);
 		PrevCameraTargetPosition = target->Position;
 		CurrentCameraLocation += vector11 * 0.5f;
 	}

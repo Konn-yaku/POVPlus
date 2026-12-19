@@ -2,7 +2,7 @@
 
 ![POV+ Enhanced](https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-preview-v2.png)
 
-**中文 / English · 1.8.8.0** · [English only](README.en.md)
+**中文 / English · 1.8.9.0** · [English only](README.en.md)
 
 基于 Tiraesias 的 POV+ Beta 制作的国服第一人称增强分支。<br>
 An immersive first-person camera for FFXIV CN, built on Tiraesias's POV+ Beta.
@@ -14,6 +14,9 @@ Look down to see your body and clothes, look around naturally, and adjust the vi
 CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.11.25.0000.0000 / Dalamud 15.0.4.2. International clients have not been verified.
 
 ## 功能 / Features
+
+- 在 `/pov` → 通用 中开启「第三人称电影镜头」（默认关闭）。普通第三人称下，镜头向转弯方向轻移，直行或停步后平滑回中。横移幅度和回中时间可调，默认分别为画面宽度的 5% 和 0.70 秒。<br>
+  Enable **Cinematic third person** under `/pov` → General. The camera pans gently into turns and recenters as you straighten out or stop. This option is off by default. Adjust horizontal shift (5% of screen width by default) and recenter time (0.70 seconds).
 
 - 在 `/pov` → 通用 → 视角切换 中开启「移动时自动切换到越肩」（默认关闭）。从第三人称起步时自动切入越肩，停稳后回到第三人称。手动选择的越肩会保留，第一人称不受影响。两项自动切换同时开启时，骑乘期间以坐骑设置为准。<br>
   Enable **Switch to shoulder view while moving** under `/pov` → General → Perspective switching. This option is off by default. Start moving in third person to enter shoulder view and stop to return. Manually selected shoulder view stays on. First person is unaffected. The mount option takes priority while riding if both are enabled.

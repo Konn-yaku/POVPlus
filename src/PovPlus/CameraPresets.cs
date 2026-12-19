@@ -46,6 +46,8 @@ internal static class CameraPresets
             nameof(Configuration.FirstPersonReduceSelfVfx), nameof(Configuration.FirstPersonVfxRadius), nameof(Configuration.FirstPersonVfxOpacity),
             nameof(Configuration.ShoulderCycleEnabled), nameof(Configuration.ShoulderOnMove),
             nameof(Configuration.ShoulderOnMount), nameof(Configuration.PerspectiveTransitionSeconds),
+            nameof(Configuration.ThirdPersonFramingEnabled), nameof(Configuration.ThirdPersonLeadPercent),
+            nameof(Configuration.ThirdPersonReturnSeconds),
             nameof(Configuration.ShoulderSide), nameof(Configuration.ShoulderHeight), nameof(Configuration.ShoulderDistance),
             nameof(Configuration.ShoulderMinDistance), nameof(Configuration.ShoulderMaxDistance), nameof(Configuration.ShoulderSpeedZoomEnabled),
             nameof(Configuration.ShoulderSpeedZoomDistance), nameof(Configuration.ShoulderSpeedZoomEnterSeconds),
@@ -110,6 +112,9 @@ internal static class CameraPresets
         config.CameraNearPlane = NearPlanePatch.Sanitize(config.CameraNearPlane);
         config.PerspectiveTransitionSeconds = ShoulderPerspectiveBlend.SanitizeDuration(config.PerspectiveTransitionSeconds);
         config.ShoulderFlightWeatherPercent = ShoulderRig.Bound(config.ShoulderFlightWeatherPercent, 0, 100, 0);
+        config.ThirdPersonLeadPercent = ShoulderRig.Bound(config.ThirdPersonLeadPercent, 0, ThirdPersonFraming.MaxPercent, ThirdPersonFraming.DefaultPercent);
+        config.ThirdPersonReturnSeconds = ShoulderRig.Bound(config.ThirdPersonReturnSeconds, ThirdPersonFraming.MinReturn,
+            ThirdPersonFraming.MaxReturn, ThirdPersonFraming.DefaultReturn);
         config.ShoulderFlightHorizontalPercent = Math.Clamp(config.ShoulderFlightHorizontalPercent, 0, ShoulderFlightFraming.MaxPercent);
         config.ShoulderFlightVerticalPercent = Math.Clamp(config.ShoulderFlightVerticalPercent, 0, ShoulderFlightFraming.MaxPercent);
         config.ShoulderFlightFramingSeconds = Math.Clamp(config.ShoulderFlightFramingSeconds, ShoulderFlightFraming.MinSeconds, ShoulderFlightFraming.MaxSeconds);

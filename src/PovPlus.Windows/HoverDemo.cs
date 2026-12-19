@@ -4,7 +4,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace PovPlus.Windows;
 
-internal enum DemoGroup { None, Offset, Framing, Combat, Lean, Limits, Follow, Motion, Speed, Flight, Glide, BodyPose, FlightFraming }
+internal enum DemoGroup { None, Offset, Framing, Combat, Lean, Limits, Follow, Motion, Speed, Flight, Glide, BodyPose, FlightFraming, ThirdPerson }
 internal enum DemoPart { All, X, Y, Z, Roll, Range, Up, Down, Zone, ForwardAngle, SideAngle, Sensitivity, Lag, Distance, Vertical, Inertia, Recovery, Enter, Exit, Weather, Sway, Fov, EnterDelay, ExitDelay }
 
 // Each settings window owns one clock. An item must be hovered in consecutive
@@ -69,6 +69,8 @@ internal sealed class HoverDemo
         var label = part == DemoPart.All ? "" : SettingsUi.Both(hoveredKey);
         if (reading != null) label += "   " + reading;
         var copy = hoveredHelp;
+        if (hoveredGroup == DemoGroup.ThirdPerson && part == DemoPart.X)
+            copy = "按画面宽度设置最大横移幅度。侧移时轻微偏移，急转时更明显。";
         if (hoveredGroup == DemoGroup.FlightFraming)
             copy = hoveredKey switch
             {
@@ -143,7 +145,8 @@ internal sealed class HoverDemo
         "进战过渡时间（秒）" or "速度拉远过渡（秒）" or "滑翔进入过渡（秒）" => DemoPart.Enter,
         "脱战过渡时间（秒）" or "速度收回过渡（秒）" or "滑翔退出过渡（秒）" => DemoPart.Exit,
         "飞行晃动强度" => DemoPart.Sway,
-        "水平留白" => DemoPart.X,
+        "水平留白" or "横移幅度" => DemoPart.X,
+        "回中时间" => DemoPart.Recovery,
         "垂直留白" => DemoPart.Y,
         "平飞时人物位置" => DemoPart.Vertical,
         "镜头前瞻强度" => DemoPart.Inertia,

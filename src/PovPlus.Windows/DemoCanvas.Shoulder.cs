@@ -186,6 +186,42 @@ internal readonly partial struct DemoCanvas
             MainWindow.DrawBankMark(draw, P(center), scale * .43f, 1, bank);
     }
 
+    private void ThirdPerson(Configuration c, double seconds)
+    {
+        var release = ShoulderRig.Bound(c.ThirdPersonReturnSeconds, ThirdPersonFraming.MinReturn,
+            ThirdPersonFraming.MaxReturn, ThirdPersonFraming.DefaultReturn);
+        var shift = ShoulderRig.Bound(c.ThirdPersonLeadPercent, 0, ThirdPersonFraming.MaxPercent, ThirdPersonFraming.DefaultPercent);
+        var leg = 0.75f + release;
+        var time = (float)(seconds % (2 * leg));
+        var sign = time < leg ? 1 : -1;
+        time %= leg;
+        var bend = sign * Smooth(time / .32f) * (1 - Smooth((time - .55f) / .26f));
+        var lead = sign * Smooth(time / .32f) * (1 - Smooth((time - .55f) / release));
+        var x = 112 - 1.88f * lead * shift;
+        Frame(new(112, 64), 188, 102, 0, Ghost);
+        Cross(new(112, 32), Camera, 4);
+        // Bend the road toward the open side of the frame while the runner
+        // stays centered on the lane. The dashed marker shows neutral framing.
+        for (int i = 0; i < 18; i++)
+        {
+            float a = i / 18f, b = (i + 1) / 18f;
+            var start = new Vector2(x + bend * 54 * a * a, 110 - 68 * a);
+            var end = new Vector2(x + bend * 54 * b * b, 110 - 68 * b);
+            var r0 = new Vector2(64 - a * 50, 0);
+            var r1 = new Vector2(64 - b * 50, 0);
+            Line(start - r0, end - r1, Ghost);
+            Line(start + r0, end + r1, Ghost);
+            if (i % 3 == 0) Line(new(112, start.Y), new(112, end.Y), Ghost, 1);
+        }
+        var hip = new Vector2(x, 89);
+        var neck = hip + new Vector2(bend * 3, -14);
+        var stride = MathF.Sin((float)(seconds % 1) * MathF.Tau * 2) * 3;
+        Dot(neck - new Vector2(0, 7), 4, Head);
+        Line(neck, hip, Head, 3);
+        Poly([neck + new Vector2(-8, 8 + stride), neck, neck + new Vector2(8, 8 - stride)], Head);
+        Poly([hip + new Vector2(-5, 10 - stride), hip, hip + new Vector2(5, 10 + stride)], Head);
+    }
+
     private void Flight(Configuration c, bool glide, DemoPart focus, double seconds)
     {
         var phase = (float)(seconds % 2.6 / 2.6);
