@@ -128,10 +128,10 @@ public partial class MainWindow
         {
             Slider("额外肩位（左 / 右）", ref p.Side, -ShoulderCombatSettings.MaxSide, ShoulderCombatSettings.MaxSide, d.Side, "%.2f m");
             Slider("额外高度（降低 / 抬高）", ref p.Height, -ShoulderCombatSettings.MaxHeight, ShoulderCombatSettings.MaxHeight, d.Height, "%.2f m");
-            Slider("额外距离（拉近 / 拉远）", ref p.Distance, -ShoulderCombatSettings.MaxDistance, ShoulderCombatSettings.MaxDistance, d.Distance, "%.2f m");
+            SettingsUi.Caption("战斗中自动将越肩滚轮范围映射为游戏原生的 1.50～20.00 m，可用滚轮拉近或拉远；脱战后恢复平时越肩距离。");
             Times("过渡", "进战过渡时间（秒）", ref p.EnterSeconds, d.EnterSeconds, "脱战过渡时间（秒）", ref p.ExitSeconds, d.ExitSeconds, ShoulderCombatSettings.MaxSeconds);
-        }, () => { p.Enabled = d.Enabled; p.Side = d.Side; p.Height = d.Height; p.Distance = d.Distance; p.EnterSeconds = d.EnterSeconds; p.ExitSeconds = d.ExitSeconds; },
-        "战斗中滚轮范围随额外距离平移。脱战时移除偏移，保留你手动滚轮调整的距离。", p.Enabled, () => { p.Enabled = !p.Enabled; Config.Save(); }, "进战时叠加越肩镜头调整", demo: DemoGroup.Combat);
+        }, () => { p.Enabled = d.Enabled; p.Side = d.Side; p.Height = d.Height; p.EnterSeconds = d.EnterSeconds; p.ExitSeconds = d.ExitSeconds; },
+        "战斗中自动将越肩滚轮范围映射为游戏原生的 1.50～20.00 m，可用滚轮拉近或拉远；脱战后恢复平时越肩距离。", p.Enabled, () => { p.Enabled = !p.Enabled; Config.Save(); }, "进战时叠加越肩镜头调整", demo: DemoGroup.Combat);
     }
     internal static void DrawFlightReticle(float opacity, float bank)
     {

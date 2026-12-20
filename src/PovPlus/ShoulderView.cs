@@ -65,7 +65,7 @@ internal sealed unsafe class ShoulderView : IDisposable
     private CameraValueOverride orbitFloor;
     private float originalDistance, entryTime, zoomTime, blend, mountWeight;
     private float combatPhase;
-    private Vector3 combatOffset;
+    private ShoulderCombatSettings.CombatFraming combatFraming;
     private bool riding, processingWheel;
     private ShoulderProfile Profile => riding ? Config.MountedShoulder : Config.WalkingShoulder;
     private long? saveDistanceAt;
@@ -538,11 +538,13 @@ internal sealed unsafe class ShoulderView : IDisposable
     {
         if (!ValidZoomBounds()) return;
         var profile = Profile;
-        var distanceOffset = combatOffset.Z + speedZoom.Offset + flightFraming.DistanceOffset;
+        var additiveOffset = speedZoom.Offset + flightFraming.DistanceOffset;
         if (!processingWheel)
         {
-            var range = ShoulderZoom.Range(profile.MinDistance, profile.MaxDistance);
-            ShoulderZoom.ApplyFloor(ref orbitFloor, ref owner->minZoom, ShoulderZoom.PhysicalDistance(range.Min, distanceOffset));
+            var (min, max) = ShoulderZoom.Range(profile.MinDistance, profile.MaxDistance);
+            var (scale, bias) = ShoulderZoom.CombatTransform(min, max, combatFraming.Weight);
+            ShoulderZoom.ApplyFloor(ref orbitFloor, ref owner->minZoom,
+                ShoulderZoom.PhysicalDistance(scale * min + bias, additiveOffset));
         }
         var inputDistance = owner->currentZoom;
         if (!wheel && !processingWheel)
@@ -562,7 +564,8 @@ internal sealed unsafe class ShoulderView : IDisposable
             }
         }
         owner->currentZoom = zoom.Update(inputDistance, owner->minZoom, owner->maxZoom,
-            profile.MinDistance, profile.MaxDistance, ShoulderRig.EntryBlend(zoomTime, ShoulderRig.DefaultEntryTime), distanceOffset);
+            profile.MinDistance, profile.MaxDistance, ShoulderRig.EntryBlend(zoomTime, ShoulderRig.DefaultEntryTime),
+            additiveOffset, combatFraming.Weight);
         if (profile.Distance == zoom.Selected) return;
         profile.Distance = zoom.Selected;
         saveDistanceAt = Environment.TickCount64 + 450;
@@ -639,7 +642,7 @@ internal sealed unsafe class ShoulderView : IDisposable
             zoomTime += dt;
             blend = ShoulderRig.EntryBlend(entryTime, ShoulderRig.DefaultEntryTime);
             mountWeight = Math.Clamp(mountWeight + (riding ? dt : -dt) / 0.22f, 0, 1);
-            combatOffset = Config.CombatShoulder.Advance(ref combatPhase, Service.Condition[ConditionFlag.InCombat], dt, riding);
+            combatFraming = Config.CombatShoulder.Advance(ref combatPhase, Service.Condition[ConditionFlag.InCombat], dt, riding);
             speedZoom.Update(player.Position, elapsed, riding, Profile);
             UpdateFlight(player.Position, elapsed);
             UpdateDistance();
@@ -732,7 +735,7 @@ internal sealed unsafe class ShoulderView : IDisposable
             }
             var offset = rig.Offset(camera->currentHRotation,
                 float.Lerp(Config.ShoulderSide, mounted.Side, mountWeight), float.Lerp(Config.ShoulderHeight, mounted.Height, mountWeight),
-                new Vector2(combatOffset.X, combatOffset.Y));
+                new Vector2(combatFraming.Side, combatFraming.Height));
             if (flightFraming.Active)
             {
                 var scene = &((CameraBase*)camera)->SceneCamera;
@@ -808,7 +811,7 @@ internal sealed unsafe class ShoulderView : IDisposable
         freeLookReturnFrame = null;
         motionFrame = null;
         combatPhase = 0;
-        combatOffset = Vector3.Zero;
+        combatFraming = default;
         speedZoom.Reset();
         flight.Reset();
         flightFraming.Reset();

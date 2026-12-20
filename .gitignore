@@ -1,7 +1,32 @@
+# .NET build intermediates and local packages
 **/bin/
 **/obj/
+artifacts/
+dist/
+TestResults/
+*.trx
+*.nupkg
+*.snupkg
+*.coverage
+*.coveragexml
+coverage/
+
+# Editor and IDE state
 .vs/
 .idea/
-artifacts/
+.vscode/
+.dotnet/
 *.user
 *.suo
+*.DotSettings.user
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Locally downloaded source archive
+/POVPlus-main.zip

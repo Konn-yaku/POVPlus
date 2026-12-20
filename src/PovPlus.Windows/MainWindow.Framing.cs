@@ -133,7 +133,8 @@ public partial class MainWindow
         if (!riding && previewCombat)
         {
             var combat = Config.CombatShoulder;
-            var shift = new Vector3(combat.Side, combat.Height, combat.Distance);
+            var mappedDistance = ShoulderZoom.CombatDistance(value.Z, near, far, 1);
+            var shift = new Vector3(combat.Side, combat.Height, mappedDistance - value.Z);
             var ghost = scene.Project(value + new Vector3(0, anchorHeight, 0) + shift);
             DrawCombatGhost(draw, camera, ghost, em);
         }

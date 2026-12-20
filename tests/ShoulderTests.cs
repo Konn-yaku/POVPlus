@@ -585,68 +585,121 @@ internal static partial class Program
 
     private static void TestShoulderCombat()
     {
-        var settings = new ShoulderCombatSettings { Side = -0.4f, Height = 0.2f, Distance = 1.2f, EnterSeconds = 1, ExitSeconds = 2 };
+        var settings = new ShoulderCombatSettings { Side = -0.4f, Height = 0.2f, EnterSeconds = 1, ExitSeconds = 2 };
         float phase = 0;
-        Vector3 OnFoot(bool inCombat, float dt) => settings.Advance(ref phase, inCombat, dt, riding: false);
-        Check(OnFoot(true, 0.25f) == Vector3.Zero, "Combat framing is opt-in for existing profiles");
+        ShoulderCombatSettings.CombatFraming OnFoot(bool inCombat, float dt) =>
+            settings.Advance(ref phase, inCombat, dt, riding: false);
+        var inactive = OnFoot(true, 0.25f);
+        Check(inactive == default, "Combat framing is opt-in for existing profiles");
         settings.Enabled = true;
-        var full = new Vector3(settings.Side, settings.Height, settings.Distance);
         foreach (var fps in new[] { 30, 60, 144 })
         {
             phase = 0;
             var zoom = new ShoulderZoom();
             zoom.Begin(8, 2.5f);
-            var distance = zoom.Update(8, 1, 20, 1, 4, 1);
+            var distance = zoom.Update(8, 1.5f, 20, 1, 4, 1);
             for (var i = 0; i < 3 * fps; ++i)
             {
-                var offset = OnFoot(i < fps, 1f / fps);
-                distance = zoom.Update(distance, 1, 20, 1, 4, 1, offset.Z);
-                Check(Near(zoom.Selected, 2.5f) && Near(distance, 2.5f + offset.Z),
-                    "Combat blend is independent of wheel memory and repeated camera queries");
+                var framing = OnFoot(i < fps, 1f / fps);
+                distance = zoom.Update(distance, 1.5f, 20, 1, 4, 1, combatWeight: framing.Weight);
+                Check(Near(zoom.Selected, 2.5f) &&
+                    Near(distance, ShoulderZoom.CombatDistance(zoom.Selected, 1, 4, framing.Weight)),
+                    "Combat zoom follows the blended range mapping without changing wheel memory");
                 if (i == fps / 2 - 1 || i == 2 * fps - 1)
-                    Check(Vector3.Distance(offset, full * 0.5f) < 0.0001f, "Independent combat entry and exit times at different frame rates");
+                    Check(Near(framing.Weight, 0.5f) && Near(framing.Side, settings.Side * 0.5f) &&
+                        Near(framing.Height, settings.Height * 0.5f),
+                        "Independent combat entry and exit times blend framing and zoom at different frame rates");
                 if (i == fps - 1)
-                    Check(Vector3.Distance(offset, full) < 0.0001f, "Combat framing reaches the configured offset");
+                    Check(framing.Weight == 1 && Near(framing.Side, settings.Side) &&
+                        Near(framing.Height, settings.Height) &&
+                        Near(ShoulderZoom.CombatDistance(zoom.Selected, 1, 4, framing.Weight), 10.75f),
+                        "Full combat weight applies the configured framing offsets and native range mapping");
             }
             Check(Near(distance, 2.5f), "Leaving combat restores the original shoulder zoom");
         }
         phase = 0;
         var entering = OnFoot(true, 0.4f);
-        Check(OnFoot(false, 0) == entering && OnFoot(false, 0.1f).Z < entering.Z,
+        Check(OnFoot(false, 0) == entering && OnFoot(false, 0.1f).Weight < entering.Weight,
             "A quick combat reversal continues from the current blend");
-        Check(settings.Advance(ref phase, true, 0, riding: true) == Vector3.Zero && phase == 0,
+        Check(settings.Advance(ref phase, true, 0, riding: true) == default && phase == 0,
             "Mounting clears the entire combat framing and its phase on the first tick");
-        Check(settings.Advance(ref phase, true, 1, riding: true) == Vector3.Zero && OnFoot(false, 0.1f) == Vector3.Zero,
+        Check(settings.Advance(ref phase, true, 1, riding: true) == default && OnFoot(false, 0.1f) == default,
             "Remaining mounted cannot arm combat framing for a later dismount");
-        Check(Vector3.Distance(OnFoot(true, 0.5f), full * 0.5f) < 0.0001f,
+        var dismount = OnFoot(true, 0.5f);
+        Check(Near(dismount.Weight, 0.5f) && Near(dismount.Side, settings.Side * 0.5f) &&
+            Near(dismount.Height, settings.Height * 0.5f),
             "Dismounting into combat starts the normal on-foot entry blend");
         phase = 1;
         settings.Enabled = false;
-        Check(OnFoot(true, 0.1f).Z < full.Z && phase > 0, "Disabling mid-combat fades out");
+        var fading = OnFoot(true, 0.1f);
+        Check(fading.Weight < 1 && fading.Weight > 0 && phase > 0, "Disabling mid-combat fades out");
         settings.Enabled = true;
         settings.EnterSeconds = settings.ExitSeconds = 0;
-        Check(OnFoot(true, 0) == full && OnFoot(false, 0) == Vector3.Zero,
+        var instant = OnFoot(true, 0);
+        Check(instant.Weight == 1 && Near(instant.Side, settings.Side) && Near(instant.Height, settings.Height) &&
+            OnFoot(false, 0) == default,
             "Zero duration is immediate in either direction");
-        settings.Distance = float.NaN;
-        Check(float.IsFinite(OnFoot(true, 0).Z), "Invalid saved offsets are bounded");
+        settings.Side = settings.Height = float.NaN;
+        var sanitized = OnFoot(true, 0);
+        Check(float.IsFinite(sanitized.Side) && float.IsFinite(sanitized.Height) && sanitized.Weight == 1,
+            "Invalid saved framing offsets are bounded");
+
+        Check(ShoulderZoom.NativeMinDistance == 1.5f && ShoulderZoom.NativeMaxDistance == 20,
+            "Combat range uses the native third-person 1.5 m to 20 m bounds");
+        foreach (var (min, max) in new[] { (1.5f, 4f), (1f, 4f), (0.25f, 10f) })
+        {
+            Check(Near(ShoulderZoom.CombatDistance(min, min, max, 1), 1.5f) &&
+                Near(ShoulderZoom.CombatDistance(max, min, max, 1), 20),
+                "Full combat maps both shoulder range endpoints to the native bounds");
+            var middle = (min + max) * 0.5f;
+            Check(Near(ShoulderZoom.CombatDistance(middle, min, max, 1), 10.75f) &&
+                Near(ShoulderZoom.CombatDistance(middle, min, max, 0.5f), (middle + 10.75f) * 0.5f),
+                "Combat zoom is linear in the selected distance and transitions from the shoulder identity");
+        }
+        Check(Near(ShoulderZoom.CombatDistance(3, 1.5f, 4, 0), 3) &&
+            Near(ShoulderZoom.CombatDistance(2, 1.5f, 4, 1), 5.2f) &&
+            Near(ShoulderZoom.CombatDistance(3, 1.5f, 4, 1), 12.6f),
+            "Zero combat weight keeps shoulder zoom and full weight uses y = 7.4x - 9.6");
+        Check(Near(ShoulderZoom.CombatDistance(2, 2, 2, 1), 2),
+            "Fixed-distance shoulder profiles keep their distance in combat");
         var rig = new ShoulderRig();
         var pivot = rig.Offset(MathF.PI / 2, 2, 2, new Vector2(0.5f, 0.2f));
         Check(Vector3.Distance(pivot, new Vector3(0, 2.2f, -2.5f)) < 0.0001f,
             "Additional framing at the rig limit rotates with the orbit");
 
         var wheel = new ShoulderZoom();
-        wheel.Begin(6, 2.5f);
-        float Step(float input, float offset, float max = 20) => wheel.Update(input, 0.25f, max, 1, 4, 1, offset);
-        Check(Near(Step(6, 2), 4.5f) && Near(Step(5, 2), 5) && Near(wheel.Selected, 3),
-            "Manual wheel input in combat only saves its base-distance delta");
-        Check(Near(Step(5, 0), 3), "Exiting combat retains only the manual adjustment");
-        Check(Near(Step(3, 5, max: 4), 4) && Near(Step(3, 5, max: 4), 4) && Near(wheel.Selected, 3),
-            "An unreachable combat interval does not overwrite the saved distance");
-        Check(Near(Step(4, -3), 0.25f) && Near(wheel.Selected, 3), "A large negative offset respects the physical floor");
-        Check(Near(Step(0.5f, -3), 0.5f) && Near(wheel.Selected, 3.5f), "Wheel reverses immediately from the clipped combat floor");
+        wheel.Begin(8, 4);
+        float Step(float input, float weight = 1, float offset = 0, float nativeMin = 1.5f, float nativeMax = 20,
+            float min = 1.5f, float max = 4) =>
+            wheel.Update(input, nativeMin, nativeMax, min, max, 1, offset, weight);
+        var far = Step(8);
+        Check(Near(far, 20) && Near(wheel.Selected, 4), "Full combat starts at the native maximum for the farthest shoulder");
+        var zoomedIn = Step(far - 1.85f);
+        Check(Near(zoomedIn, 18.15f) && Near(wheel.Selected, 3.75f),
+            "Scrolling inward in combat changes physical zoom and stores the inverse-mapped shoulder distance");
+        Check(Near(Step(zoomedIn + 2.775f), 20) && Near(wheel.Selected, 4),
+            "Scrolling outward reaches the native maximum and returns to the farthest shoulder selection");
+        Check(Near(Step(far - 1.85f), 18.15f) && Near(Step(18.15f, weight: 0), 3.75f) && Near(wheel.Selected, 3.75f),
+            "Leaving combat restores the shoulder distance saved through the inverse mapping");
+        wheel.Begin(8, 1.5f);
+        Check(Near(Step(8), 1.5f) && Near(Step(0.75f), 1.5f) && Near(wheel.Selected, 1.5f),
+            "Scrolling inward stops at the native minimum without losing the closest shoulder selection");
+        wheel.Begin(8, 3);
+        var halfMapped = Step(8, weight: 0.5f);
+        var halfDelta = 1.48f;
+        var halfScaled = Step(halfMapped + halfDelta, weight: 0.5f);
+        Check(Near(halfMapped, 7.8f) && Near(halfScaled, 9.28f) && Near(wheel.Selected, 3 + halfDelta / 4.2f),
+            "Wheel input inverts the interpolated combat mapping during transitions");
+        wheel.Begin(8, 3);
+        Check(Near(Step(8, offset: 0.5f, nativeMax: 30), 13.1f) && Near(wheel.Selected, 3),
+            "Speed zoom remains additive after combat range mapping");
+        wheel.Begin(8, 4);
+        Check(Near(Step(8, nativeMax: 15), 15) && Near(Step(14.5f, nativeMax: 15), 14.5f) &&
+            wheel.Selected < 4 && wheel.Selected > 1.5f,
+            "Native camera bounds still cap combat zoom while inward wheel input remains responsive");
         wheel.Begin(8, 2);
-        Check(Near(wheel.Update(8, 0.25f, 20, 2, 2, 1, 2), 4) && Near(wheel.Selected, 2),
-            "Fixed-distance profiles still receive the combat offset");
+        Check(Near(Step(8, min: 2, max: 2), 2) && Near(wheel.Selected, 2),
+            "Fixed-distance profiles keep their fixed distance in combat");
     }
 
     private static void TestShoulderSpeedZoom()
@@ -706,13 +759,14 @@ internal static partial class Program
         var zoom = new ShoulderZoom();
         zoom.Begin(8, 2.5f);
         float nativeZoom = 8;
-        var combat = new ShoulderCombatSettings { Enabled = true, Distance = 1, EnterSeconds = 0 };
+        var combat = new ShoulderCombatSettings { Enabled = true, EnterSeconds = 0 };
         float combatPhase = 1;
         for (int i = 0; i <= 120; i++)
         {
             speed.Update(Vector3.UnitY * (i * 0.25f), 1f / 60, true, mount);
             var mountCombat = combat.Advance(ref combatPhase, true, 1f / 60, riding: true);
-            nativeZoom = zoom.Update(nativeZoom, 0.25f, 20, 1, 4, 1, mountCombat.Z + speed.Offset);
+            Check(mountCombat.Weight == 0, "Mounted combat has no zoom mapping");
+            nativeZoom = zoom.Update(nativeZoom, 0.25f, 20, 1, 4, 1, mountCombat.Weight + speed.Offset);
             Check(Near(zoom.Selected, 2.5f) && Near(nativeZoom, 2.5f + speed.Offset), "Mounted zoom uses speed alone even with the combat flag set");
         }
         nativeZoom = zoom.Update(nativeZoom + 0.25f, 0.25f, 20, 1, 4, 1, speed.Offset);
@@ -725,8 +779,11 @@ internal static partial class Program
         }
         Check(speed.Offset == 0 && Near(zoom.Selected, 2.75f) && Near(nativeZoom, 2.75f), "Stopping the mount preserves manual wheel changes");
         var footCombat = combat.Advance(ref combatPhase, true, 1f / 60, riding: false);
-        Check(Near(zoom.Update(nativeZoom, 0.25f, 20, 1, 4, 1, footCombat.Z + run), 3.75f + run) && Near(zoom.Selected, 2.75f),
-            "On foot the speed and combat effects still add to the manual distance");
+        var mappedFoot = ShoulderZoom.CombatDistance(2.75f, 1, 4, footCombat.Weight);
+        Check(footCombat.Weight == 1 && Near(mappedFoot, 12.291667f) &&
+            Near(zoom.Update(nativeZoom, 0.25f, 20, 1, 4, 1, run, footCombat.Weight), mappedFoot + run) &&
+            Near(zoom.Selected, 2.75f),
+            "On foot speed zoom adds after the combat range mapping");
         speed.Update(Vector3.Zero, 1f / 60, false, foot);
         speed.Update(100 * Vector3.UnitX, 1f / 60, false, foot);
         speed.Update(102 * Vector3.UnitX, 1f / 60, true, mount);

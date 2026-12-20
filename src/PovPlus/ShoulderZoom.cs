@@ -5,6 +5,7 @@ namespace PovPlus;
 internal sealed class ShoulderZoom
 {
     internal const float SliderMin = 0.25f, SliderMax = 10, DefaultMin = 1.5f, DefaultMax = 4;
+    internal const float NativeMinDistance = 1.5f, NativeMaxDistance = 20;
     internal float Selected { get; private set; }
     private float original, lastWritten;
     internal float LastWritten => lastWritten;
@@ -35,14 +36,32 @@ internal sealed class ShoulderZoom
 
     internal static float PhysicalDistance(float baseDistance, float offset) => Math.Max(SliderMin, baseDistance + offset);
 
+    // At full combat weight, map the shoulder range linearly onto the native
+    // third-person zoom range. Combat framing blends from the shoulder identity.
+    internal static (float Scale, float Bias) CombatTransform(float min, float max, float weight)
+    {
+        if (max <= min || !float.IsFinite(weight) || weight <= 0) return (1, 0);
+        weight = Math.Clamp(weight, 0, 1);
+        var slope = (NativeMaxDistance - NativeMinDistance) / (max - min);
+        var bias = NativeMinDistance - slope * min;
+        return (1 + weight * (slope - 1), weight * bias);
+    }
+
+    internal static float CombatDistance(float selected, float min, float max, float weight)
+    {
+        var (scale, bias) = CombatTransform(min, max, weight);
+        return scale * selected + bias;
+    }
+
     internal float Update(float nativeDistance, float nativeMin, float nativeMax, float min, float max, float blend,
-        float offset = 0)
+        float offset = 0, float combatWeight = 0)
     {
         (min, max) = Range(min, max);
+        var (scale, bias) = CombatTransform(min, max, combatWeight);
         Selected = Math.Clamp(Selected, min, max);
-        var low = Math.Clamp(PhysicalDistance(min, offset), nativeMin, nativeMax);
-        var high = Math.Clamp(PhysicalDistance(max, offset), nativeMin, nativeMax);
-        var target = Math.Clamp(Selected + offset, low, high);
+        var low = Math.Clamp(PhysicalDistance(scale * min + bias, offset), nativeMin, nativeMax);
+        var high = Math.Clamp(PhysicalDistance(scale * max + bias, offset), nativeMin, nativeMax);
+        var target = Math.Clamp(scale * Selected + bias + offset, low, high);
         var delta = Math.Clamp(nativeDistance, nativeMin, nativeMax) - Math.Clamp(lastWritten, nativeMin, nativeMax);
         if (MathF.Abs(delta) > 0.00001f)
         {
@@ -50,9 +69,10 @@ internal sealed class ShoulderZoom
             var scrolled = Math.Clamp(target + delta, low, high);
             if (scrolled != target)
             {
-                // Convert actual wheel movement back into the unshifted profile.
-                Selected = Math.Clamp(scrolled - offset, min, max);
-                target = scrolled;
+                // Invert the combat/offset mapping so the wheel still saves a
+                // shoulder distance that remains valid outside combat.
+                Selected = Math.Clamp((scrolled - bias - offset) / scale, min, max);
+                target = Math.Clamp(scale * Selected + bias + offset, low, high);
             }
         }
         // Only the automatic approach can begin outside the shoulder interval.

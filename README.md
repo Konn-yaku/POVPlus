@@ -13,6 +13,27 @@ Look down to see your body and clothes, look around naturally, and adjust the vi
 当前面向国服 / Dalamud API 15。最近编译基线：国服 2026.11.25.0000.0000 / Dalamud 15.0.4.2。国际服尚未验证。<br>
 CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.11.25.0000.0000 / Dalamud 15.0.4.2. International clients have not been verified.
 
+## 本仓库说明（Konn-yaku 自用分支）
+
+这是 **Konn-yaku** 基于 [pascalial98-hue/POVPlus](https://github.com/pascalial98-hue/POVPlus) 的 `1.8.9.2` 公开源码快照维护的自用分支，不是原作者或上游的官方仓库。原始署名、来源说明和完整许可保留在 [NOTICE.md](NOTICE.md) 与 [LICENSE.md](LICENSE.md)。
+
+本分支当前主要改动：
+
+- **战斗距离改为原生区间映射。** 在 `/pov → 步行越肩 → 战斗 → 战斗镜头` 开启“进战时叠加越肩镜头调整”后，满战斗权重会把平时越肩滚轮范围 `[Smin, Smax]` 线性映射到游戏原生第三人称距离 `[1.50 m, 20.00 m]`：
+
+  ```text
+  K = (20 - 1.5) / (Smax - Smin)
+  B = 1.5 - K × Smin
+  战斗距离 y = K × 越肩选定距离 x + B
+  ```
+
+  对默认范围 `1.50～4.00 m`，`K = 7.4`、`B = -9.6`；`1.50 m → 1.50 m`，`4.00 m → 20.00 m`。
+- **战斗中滚轮恢复完整缩放。** 滚轮改变映射后的物理距离，再反算并保存为越肩距离；进战、脱战继续使用可配置的平滑过渡。肩位和高度补偿保留，原生相机上下限与遮挡仍生效；骑乘和固定距离配置不参与区间缩放。
+- **旧配置兼容。** `CombatShoulder.Distance` 字段只为读取旧配置与预设而保留，不再作为加法偏移参与计算；设置界面的旧“额外距离”滑块已由映射说明取代。
+- **本地清理脚本。** [scripts/clean-build.ps1](scripts/clean-build.ps1) 可删除 `bin/obj/__pycache__` 等中间产物，支持 `-WhatIf` 预览，不会删除 `artifacts`。
+
+本分支最近使用 Windows x64、.NET SDK 10 和国服 Dalamud `15.0.4.3` 引用构建，离线回归 `205,991` 项断言通过；上游文档中的 `15.0.4.2` 是导入快照时的基线。
+
 ## 功能 / Features
 
 - 在 `/pov` → 通用 中开启「第三人称电影镜头」（默认关闭）。普通第三人称下，镜头向转弯方向轻移，直行或停步后平滑回中。横移幅度和回中时间可调，默认分别为画面宽度的 5% 和 0.70 秒。<br>
@@ -63,8 +84,8 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 - 步行和骑乘分别记住滚轮距离，可独立调整肩位和缩放范围。骑乘时还可调整跟随滞后、停步回正和转弯惯性。<br>
   On-foot and mounted views remember their own zoom distance and have separate framing and zoom limits. Mounts also have adjustable tracking lag, recovery when stopping, and cornering sway.
 
-- 步行越肩可单独设置战斗肩位、高度和距离，并分别调整进战、脱战的过渡时间。<br>
-  On foot, set shoulder position, height and distance offsets for combat, with separate transition times for entering and leaving combat.
+- 步行越肩的战斗镜头可单独设置额外肩位和高度，并调整进战、脱战过渡时间；满战斗时滚轮范围自动线性映射到原生第三人称 `1.50～20.00 m` 距离，支持战斗中用滚轮拉近、拉远。<br>
+  The on-foot combat camera keeps separate shoulder and height adjustments and transition times. At full combat weight, the shoulder wheel range maps linearly onto the native third-person `1.50–20.00 m` zoom range, so wheel zoom works in combat.
 
 - 步行和骑乘可分别开启随速度拉远。常速移动时只稍微拉远，加速后变化更明显，停稳后回到滚轮选定的距离。<br>
   Enable speed-based zoom separately on foot and on mounts. The camera pulls back slightly at cruising speed and farther as you accelerate, then returns to your chosen zoom when you stop.
@@ -108,6 +129,8 @@ While moving, sustained forward lean pulls the view down less. Torso yaw, roll a
 Enable under `/pov → View & tracking → Body-relative view → Body-relative view and look limits`.
 
 ## 安装 / Installation
+
+> **本分支使用提示：** 下面的自定义仓库地址指向 pascalial98-hue 的上游发布，安装或更新到的是上游版本，**不包含本分支的战斗镜头映射改动**。要使用本仓库版本，请按“开发”章节在本地构建，并把含有 `PovPlus.dll` 与 `PovPlus.json` 的构建输出目录或 `artifacts` 作为开发插件加载；加载前禁用通过上游仓库安装的同名 POV+ Enhanced。以下步骤保留作为上游版本安装参考。
 
 需要启用了 Dalamud 的 XIVLauncherCN。<br>
 Requires XIVLauncherCN with Dalamud enabled.
@@ -187,5 +210,5 @@ Buildable source is in [`src/`](src), with offline regressions in [`tests/`](tes
 根目录 `PovPlus.Enhanced.zip` 为当前安装包；其他旧 ZIP 和 `SamplePlugin` 保留自上游，非本分支当前发布内容。<br>
 The root `PovPlus.Enhanced.zip` is the current installer package. Other old ZIPs and `SamplePlugin` are inherited upstream files, not current fork releases.
 
-本分支保留原署名、Git 历史及 AGPL-3.0-or-later 许可。参阅 [NOTICE](NOTICE.md) 和 [LICENSE](LICENSE.md)。<br>
-Original attribution, Git history and the AGPL-3.0-or-later license are retained. See [NOTICE](NOTICE.md) and [LICENSE](LICENSE.md).
+本分支保留原署名及 AGPL-3.0-or-later 许可。本仓库的 Git 历史从公开源码快照导入，不包含上游的完整提交历史。参阅 [NOTICE](NOTICE.md) 和 [LICENSE](LICENSE.md)。<br>
+Original attribution and the AGPL-3.0-or-later license are retained. This repository starts from an imported source snapshot rather than upstream's full commit history. See [NOTICE](NOTICE.md) and [LICENSE](LICENSE.md).

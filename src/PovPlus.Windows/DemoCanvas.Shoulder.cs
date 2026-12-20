@@ -25,14 +25,15 @@ internal readonly partial struct DemoCanvas
         var profile = c.WalkingShoulder;
         var combat = c.CombatShoulder;
         var basis = new Vector3(profile.Side, 1.55f + profile.Height, profile.Distance);
-        var delta = new Vector3(combat.Side, combat.Height, combat.Distance);
+        var (min, max) = ShoulderZoom.Range(profile.MinDistance, profile.MaxDistance);
+        var mappedDistance = ShoulderZoom.CombatDistance(Math.Clamp(profile.Distance, min, max), min, max, 1);
+        var delta = new Vector3(combat.Side, combat.Height, mappedDistance - basis.Z);
         var target = basis + delta;
-        var factory = basis + new Vector3(0, ShoulderCombatSettings.DefaultHeight, ShoulderCombatSettings.DefaultDistance);
-        float near = Math.Min(basis.Z, Math.Min(target.Z, factory.Z));
-        float far = Math.Max(basis.Z, Math.Max(target.Z, factory.Z));
+        float near = Math.Min(basis.Z, target.Z);
+        float far = Math.Max(basis.Z, target.Z);
         var scene = new FramingScene(origin, size, 5 * scale, .73f, .46f,
             Math.Max(1, Math.Max(Math.Abs(target.X), Math.Abs(basis.X))),
-            Math.Min(basis.Y, Math.Min(target.Y, factory.Y)), Math.Max(basis.Y, Math.Max(target.Y, factory.Y)), near, far, false);
+            Math.Min(basis.Y, target.Y), Math.Max(basis.Y, target.Y), near, far, false);
         scene.DrawStage(draw, 1, near, far, false);
         Vector2 Project(Vector3 pos) => scene.Project(pos);
         var start = Project(basis);
@@ -47,7 +48,6 @@ internal readonly partial struct DemoCanvas
             if (focus == axis) draw.AddLine(guide, guide + scene.HandleDirection(i) * 15 * scale, color, 1.5f * scale);
             guide = next;
         }
-        draw.AddCircle(Project(factory), 6 * scale, Ghost, 24, 1.5f * scale);
         MainWindow.DrawCombatGhost(draw, start, end, 11 * scale);
         draw.AddCircleFilled(start, 5 * scale, SettingsTheme.Navigation, 20);
         draw.AddCircle(start, 5 * scale, Camera, 20, 1.5f * scale);

@@ -6,11 +6,34 @@
 
 See your body and mount in first person, turn and lean naturally, and keep your head's shadow.
 
-A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Current version **1.8.9.2**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
+A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Current version **1.8.9.2**. Original attribution and the AGPL-3.0-or-later license are retained; this repository starts from an imported source snapshot rather than upstream's full commit history.
 
 See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instructions](docs/BUILD.md) and [AI usage disclosure](docs/AI_USAGE.md) for submission details and the scope of AI-assisted development and artwork.
 
+## Konn-yaku personal branch
+
+This is a personal branch maintained by **Konn-yaku**, based on the public `1.8.9.2` source snapshot of [pascalial98-hue/POVPlus](https://github.com/pascalial98-hue/POVPlus). It is not an official author or upstream repository. Original attribution, source notes and the complete license remain in [NOTICE.md](NOTICE.md) and [LICENSE.md](LICENSE.md).
+
+Current changes in this branch:
+
+- **Combat distance is mapped onto the native zoom range.** With `/pov → On-foot camera → Combat → Combat camera` enabled, full combat weight maps the regular shoulder wheel range `[Smin, Smax]` linearly onto the native third-person range `[1.50 m, 20.00 m]`:
+
+  ```text
+  K = (20 - 1.5) / (Smax - Smin)
+  B = 1.5 - K * Smin
+  combat distance y = K * selected shoulder distance x + B
+  ```
+
+  For the default `1.50–4.00 m` range, `K = 7.4` and `B = -9.6`; `1.50 m → 1.50 m` and `4.00 m → 20.00 m`.
+- **Wheel zoom works throughout combat.** Wheel input changes the mapped physical distance and is inverted back into the saved shoulder distance. Existing transition weights, shoulder/height offsets, native camera bounds and collision remain active. Mounted combat and fixed-distance profiles are not range-scaled.
+- **Legacy settings still load.** `CombatShoulder.Distance` is retained only for reading old configurations and presets; it no longer acts as an additive offset. The obsolete extra-distance slider was replaced by an explanation in the settings UI.
+- **Local cleanup script.** [scripts/clean-build.ps1](scripts/clean-build.ps1) removes `bin/obj/__pycache__` intermediates, accepts `-WhatIf`, and preserves `artifacts`.
+
+This branch was most recently built on Windows x64 with .NET SDK 10 against Dalamud CN `15.0.4.3` references; `205,991` offline assertions passed. The `15.0.4.2` baseline in the imported upstream documentation predates these local changes.
+
 ## Installation
+
+> **Using this branch:** The custom repository URL below points to pascalial98-hue's upstream release and does **not** contain this branch's combat zoom mapping. To use this branch, build it locally as described in Development and add a build output directory containing both `PovPlus.dll` and `PovPlus.json` (for example `artifacts`) as a development plugin. Disable any upstream-installed POV+ Enhanced first. The following steps are kept as upstream installation reference.
 
 1. Open Dalamud Settings → **Experimental** → **Custom Plugin Repositories**. Add, enable and save:
 
@@ -42,7 +65,7 @@ Manual packages are available in [Releases](https://github.com/pascalial98-hue/P
 | Perspective transitions | Set one duration for all three views, with 1.20 seconds as the default. Enter from in front of the face and exit over the head. |
 | Speed-based first-person FOV | Add up to 30° of FOV during Peloton, Jog, Sprint and fast mounted travel. The extra FOV scales with actual speed. |
 | On-foot and mounted cameras | On-foot and mounted views remember their own zoom distance and have separate framing and zoom limits. Mounts also have adjustable tracking lag, recovery when stopping, and cornering sway. |
-| Combat framing | On foot, set shoulder position, height and distance offsets for combat, with separate transition times for entering and leaving combat. |
+| Combat camera | On foot, adjust extra shoulder position and height, with separate entry and exit transition times. At full combat weight the wheel range maps linearly onto the native `1.50–20.00 m` third-person zoom range, allowing wheel zoom during combat. |
 | Speed-based zoom | Enable speed-based zoom separately on foot and on mounts. The camera pulls back slightly at cruising speed and farther as you accelerate, then returns to your chosen zoom when you stop. Pullback and return times are adjustable. |
 | Shoulder free look | Hold the left mouse button to look around in either shoulder view. On release, the camera eases back while your character keeps moving in the original direction. Hold the right button to steer during the return. |
 | Flight motion | Adjust camera sway, turn banking and weather sway. Gusts are strongest in level flight during gales, heavy rain and blizzards. |
@@ -83,6 +106,6 @@ Enable under `/pov → View & tracking → Body-relative view → Body-relative 
 
 Buildable current source is in [`src/`](src), with offline regressions in [`tests/`](tests). This fork starts from source recovered from the author's published Beta binary, with subsequent modifications. The older upstream `SamplePlugin` folder is retained for historical reference only.
 
-See the [bilingual build guide](docs/BUILD.md) and [changelog](CHANGELOG.md). Report problems in [this fork's Issues](https://github.com/pascalial98-hue/POVPlus/issues), including game/Dalamud/plugin versions, relevant options, reproduction steps and necessary logs. Remove personal information from logs first.
+See the [bilingual build guide](docs/BUILD.md) and [changelog](CHANGELOG.md). Upstream problems can be reported in [pascalial98-hue/POVPlus Issues](https://github.com/pascalial98-hue/POVPlus/issues), including game/Dalamud/plugin versions, relevant options, reproduction steps and necessary logs. Remove personal information from logs first.
 
 Thanks to **Tiraesias / TiraesiascenGraven**, and to the Hypostasis, Dalamud and FFXIVClientStructs projects used by the original plugin. See [NOTICE](NOTICE.md) and [LICENSE](LICENSE.md). This fork is independently maintained.

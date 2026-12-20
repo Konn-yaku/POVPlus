@@ -1,5 +1,16 @@
 # Changelog / 更新记录
 
+## Konn-yaku 自用分支 — 2026-12-20
+
+- 步行越肩的「战斗镜头」改为区间映射：满战斗时把平时越肩滚轮范围 `[Smin, Smax]` 线性映射到原生第三人称距离 `[1.50 m, 20.00 m]`，计算公式为 `y = Kx + B`。默认范围 `1.50～4.00 m` 对应 `K = 7.4、B = -9.6`。<br>
+  The on-foot combat camera now maps the regular shoulder wheel range linearly onto the native third-person `[1.50 m, 20.00 m]` range. The default `1.50–4.00 m` range yields `y = 7.4x - 9.6`.
+
+- 战斗中滚轮会改变映射后的物理距离并逆映射回越肩记忆；保留加减肩位、高度补偿、平滑过渡、原生相机上下限和遮挡。骑乘战斗与固定距离配置不缩放。旧 `CombatShoulder.Distance` 字段只用于配置和预设兼容。<br>
+  Wheel input in combat now changes the mapped physical distance and is inverted back into shoulder memory. Framing offsets, transitions, native bounds and collision are preserved. Mounted combat and fixed-distance profiles are unchanged. The legacy `CombatShoulder.Distance` field is kept only for configuration and preset compatibility.
+
+- 移除设置界面已失效的“额外距离”滑块，更新说明、英文翻译、预览及清理脚本 `scripts/clean-build.ps1`。<br>
+  Removed the obsolete extra-distance slider, updated help text, English translations and previews, and added the `scripts/clean-build.ps1` cleanup helper.
+
 ## 1.8.9.2 — 2026-12-20
 
 - 在 `/pov` → 通用 → 视角切换 →「移动时自动切换到越肩」下新增「战斗时不生效」，默认开启。战斗中走位时，镜头会保持你选定的第三人称距离。<br>
