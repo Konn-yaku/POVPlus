@@ -6,13 +6,13 @@
 
 See your body and mount in first person, turn and lean naturally, and keep your head's shadow.
 
-A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Current version **1.8.9.2**. Original attribution and the AGPL-3.0-or-later license are retained; this repository starts from an imported source snapshot rather than upstream's full commit history.
+A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Current version **1.8.9.2**. Original attribution and the AGPL-3.0-or-later license are retained. `main` tracks upstream while personal changes live only on `feature/initial-setup`, based on upstream's full commit history.
 
 See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instructions](docs/BUILD.md) and [AI usage disclosure](docs/AI_USAGE.md) for submission details and the scope of AI-assisted development and artwork.
 
 ## Konn-yaku personal branch
 
-This is a personal branch maintained by **Konn-yaku**, based on the public `1.8.9.2` source snapshot of [pascalial98-hue/POVPlus](https://github.com/pascalial98-hue/POVPlus). It is not an official author or upstream repository. Original attribution, source notes and the complete license remain in [NOTICE.md](NOTICE.md) and [LICENSE.md](LICENSE.md).
+This is a personal branch maintained by **Konn-yaku**, based on the public `1.8.9.2` source of [pascalial98-hue/POVPlus](https://github.com/pascalial98-hue/POVPlus). It is not an official author or upstream repository. Original attribution, source notes and the complete license remain in [NOTICE.md](NOTICE.md) and [LICENSE.md](LICENSE.md). `main` tracks upstream, and all personal changes live only on `feature/initial-setup`.
 
 Current changes in this branch:
 

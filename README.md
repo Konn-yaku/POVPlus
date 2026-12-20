@@ -15,7 +15,7 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 
 ## 本仓库说明（Konn-yaku 自用分支）
 
-这是 **Konn-yaku** 基于 [pascalial98-hue/POVPlus](https://github.com/pascalial98-hue/POVPlus) 的 `1.8.9.2` 公开源码快照维护的自用分支，不是原作者或上游的官方仓库。原始署名、来源说明和完整许可保留在 [NOTICE.md](NOTICE.md) 与 [LICENSE.md](LICENSE.md)。
+这是 **Konn-yaku** 基于 [pascalial98-hue/POVPlus](https://github.com/pascalial98-hue/POVPlus) 的 `1.8.9.2` 源码维护的自用分支，不是原作者或上游的官方仓库。原始署名、来源说明和完整许可保留在 [NOTICE.md](NOTICE.md) 与 [LICENSE.md](LICENSE.md)。`main` 与上游同步，所有自用修改只保留在 `feature/initial-setup` 分支，该分支建立在上游的完整提交历史之上。
 
 本分支当前主要改动：
 
@@ -32,7 +32,7 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 - **旧配置兼容。** `CombatShoulder.Distance` 字段只为读取旧配置与预设而保留，不再作为加法偏移参与计算；设置界面的旧“额外距离”滑块已由映射说明取代。
 - **本地清理脚本。** [scripts/clean-build.ps1](scripts/clean-build.ps1) 可删除 `bin/obj/__pycache__` 等中间产物，支持 `-WhatIf` 预览，不会删除 `artifacts`。
 
-本分支最近使用 Windows x64、.NET SDK 10 和国服 Dalamud `15.0.4.3` 引用构建，离线回归 `205,991` 项断言通过；上游文档中的 `15.0.4.2` 是导入快照时的基线。
+本分支最近使用 Windows x64、.NET SDK 10 和国服 Dalamud `15.0.4.3` 引用构建，离线回归 `205,991` 项断言通过；上游文档中的 `15.0.4.2` 是上游原有基线。
 
 ## 功能 / Features
 
@@ -210,5 +210,5 @@ Buildable source is in [`src/`](src), with offline regressions in [`tests/`](tes
 根目录 `PovPlus.Enhanced.zip` 为当前安装包；其他旧 ZIP 和 `SamplePlugin` 保留自上游，非本分支当前发布内容。<br>
 The root `PovPlus.Enhanced.zip` is the current installer package. Other old ZIPs and `SamplePlugin` are inherited upstream files, not current fork releases.
 
-本分支保留原署名及 AGPL-3.0-or-later 许可。本仓库的 Git 历史从公开源码快照导入，不包含上游的完整提交历史。参阅 [NOTICE](NOTICE.md) 和 [LICENSE](LICENSE.md)。<br>
-Original attribution and the AGPL-3.0-or-later license are retained. This repository starts from an imported source snapshot rather than upstream's full commit history. See [NOTICE](NOTICE.md) and [LICENSE](LICENSE.md).
+本分支保留原署名及 AGPL-3.0-or-later 许可。`main` 与上游同步，自用修改仅保留在 `feature/initial-setup` 分支。参阅 [NOTICE](NOTICE.md) 和 [LICENSE](LICENSE.md)。<br>
+Original attribution and the AGPL-3.0-or-later license are retained. `main` tracks upstream, while personal changes live only on `feature/initial-setup`. See [NOTICE](NOTICE.md) and [LICENSE](LICENSE.md).
