@@ -14,6 +14,9 @@
 - 步行和骑乘越肩的左键自由观察改为松开后保持当前朝向，不再自动回正到拖动前的位置。按住左键期间仍保留原来的移动方向，松开后恢复正常相对镜头的移动方向；右键可随时接管。<br>
   Shoulder free look now keeps the current camera orientation after LMB is released instead of recentering. The original movement heading is still preserved while LMB is held; normal camera-relative movement resumes after release, and RMB can take over at any time.
 
+- 新增“登录后自动进入越肩视角”（默认开启，需同时开启“将越肩视角加入视角切换循环”）。每次登录进入正常游戏世界后只判定一次：第三人称时自动平滑进入越肩；第一人称时不操作，并且本次登录后续手动切换到第三人称也不会补触发。换区、手动退出和战斗都不会重新触发。<br>
+  Added **Enter shoulder view automatically after login** (on by default; requires **Include shoulder view in the perspective cycle**). Each login resolves once on entering the normal game world: third person transitions into shoulder view, while first person does nothing and a later manual switch to third person does not trigger it. Zoning, leaving shoulder view manually and combat never rearm it.
+
 ## 1.8.9.2 — 2026-12-20
 
 - 在 `/pov` → 通用 → 视角切换 →「移动时自动切换到越肩」下新增「战斗时不生效」，默认开启。战斗中走位时，镜头会保持你选定的第三人称距离。<br>

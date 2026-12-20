@@ -30,6 +30,7 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
   对默认范围 `1.50～4.00 m`，`K = 7.4`、`B = -9.6`；`1.50 m → 1.50 m`，`4.00 m → 20.00 m`。
 - **战斗中滚轮恢复完整缩放。** 滚轮改变映射后的物理距离，再反算并保存为越肩距离；进战、脱战继续使用可配置的平滑过渡。肩位和高度补偿保留，原生相机上下限与遮挡仍生效；骑乘和固定距离配置不参与区间缩放。
 - **越肩左键自由观察保持朝向。** 按住左键时镜头可自由转动并保持原移动方向；松开后停留在当前朝向，不再自动回正，随后移动方向恢复为游戏原生相对镜头的计算。
+- **登录后自动进入越肩。** 新增“登录后自动进入越肩视角”开关，本分支默认开启；需同时开启“将越肩视角加入视角切换循环”。每次登录进入正常游戏世界后只判定一次：第三人称则自动进入越肩；若为第一人称则不操作，本次登录后续也不会补触发。
 - **旧配置兼容。** `CombatShoulder.Distance` 字段只为读取旧配置与预设而保留，不再作为加法偏移参与计算；设置界面的旧“额外距离”滑块已由映射说明取代。
 - **本地清理脚本。** [scripts/clean-build.ps1](scripts/clean-build.ps1) 可删除 `bin/obj/__pycache__` 等中间产物，支持 `-WhatIf` 预览，不会删除 `artifacts`。
 
@@ -81,6 +82,9 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 
 - 在 /pov 的「通用」页开启越肩后，用游戏原有的视角切换键依次切换第三人称、越肩和第一人称。越肩默认关闭。<br>
   Enable shoulder view in the General page of /pov to cycle through third person, shoulder view and first person with the game's perspective toggle. Shoulder view is off by default.
+
+- 开启“将越肩视角加入视角切换循环”后，可同时开启“登录后自动进入越肩视角”（本分支默认开启）。每次登录进入正常游戏世界后只判定一次：第三人称时自动进入越肩；第一人称时不操作，之后手动切换到第三人称也不会补触发。<br>
+  With **Include shoulder view in the perspective cycle** enabled, you can also enable **Enter shoulder view automatically after login** (on by default in this branch). Each login resolves once on entering the normal game world: third person enters shoulder view automatically; first person does nothing and a later manual switch to third person does not trigger it.
 
 - 步行和骑乘分别记住滚轮距离，可独立调整肩位和缩放范围。骑乘时还可调整跟随滞后、停步回正和转弯惯性。<br>
   On-foot and mounted views remember their own zoom distance and have separate framing and zoom limits. Mounts also have adjustable tracking lag, recovery when stopping, and cornering sway.

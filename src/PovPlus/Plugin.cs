@@ -91,6 +91,7 @@ public class Plugin : IDalamudPlugin, IDisposable
         // Do not resolve world-camera hooks at the title screen. This callback
         // remains registered even if the first initialization attempt fails.
         Service.Framework.Update += Tick;
+        Service.ClientState.Login += OnLogin;
         Service.ClientState.Logout += OnLogout;
         Service.ClientState.TerritoryChanged += OnTerritoryChanged;
 	}
@@ -182,6 +183,7 @@ public class Plugin : IDalamudPlugin, IDisposable
         disposed = true;
         Service.PluginInterface.LanguageChanged -= OnLanguageChanged;
         Service.Framework.Update -= Tick;
+        Service.ClientState.Login -= OnLogin;
         Service.ClientState.Logout -= OnLogout;
         Service.ClientState.TerritoryChanged -= OnTerritoryChanged;
         shoulderCycle.Reset();
@@ -219,6 +221,11 @@ public class Plugin : IDalamudPlugin, IDisposable
         ExecuteEmoteHook2 = null;
         mouseLookUnavailable = vfxUnavailable = false;
         tickManager = new TickManager();
+    }
+
+    private void OnLogin()
+    {
+        shoulderCycle.ArmStartup();
     }
 
     private void OnLogout(int type, int code)

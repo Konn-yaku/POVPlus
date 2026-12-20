@@ -571,12 +571,37 @@ internal sealed unsafe class ShoulderView : IDisposable
         }
     }
 
+    private void TryStartupShoulder()
+    {
+        if (!InWorld()) return;
+        if (owner->mode == 0)
+        {
+            cycle.ResolveStartup(enterShoulder: false);
+            return;
+        }
+        var input = InputManager.Instance();
+        var framework = Framework.Instance();
+        if (input == null || framework == null || !ValidZoomBounds()) return;
+        var canEnter = Config.ShoulderOnLogin && Config.ShoulderCycleEnabled &&
+            !Active && !input->GetInputStatus(TogglePerspective) && gate.Original(owner) != 0;
+        if (!canEnter)
+        {
+            cycle.ResolveStartup(enterShoulder: false);
+            return;
+        }
+        if (!cycle.ResolveStartup(enterShoulder: true)) return;
+        var managed = BeginPerspective(framework->FrameCounter, PovPerspective.ThirdPerson, PovPerspective.Shoulder);
+        Attach(managed);
+        PlaySwitchSound(framework);
+    }
+
     internal void Update()
     {
         if (saveDistanceAt <= Environment.TickCount64) SaveDistance();
         if (Failed) return;
         try
         {
+            TryStartupShoulder();
             if ((cycle.Active || Config.ShoulderOnMount || Config.ShoulderOnMove || Config.ThirdPersonFramingEnabled) && !InWorld())
             {
                 // The destination can replace both the local actor and the world

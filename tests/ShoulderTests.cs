@@ -42,6 +42,25 @@ internal static partial class Program
         Check(!cycle.AllowToggle(116, true), "Subsequent cycle starts normally");
         cycle.Reset();
         Check(!cycle.Active && cycle.AllowToggle(116, false), "Reset in first person preserves native exit even in same frame");
+        var startup = new ShoulderCycle();
+        Check(!startup.ResolveStartup(true) && !startup.Active, "Startup shoulder waits for the login event to arm it");
+        startup.ArmStartup();
+        Check(!startup.ResolveStartup(false) && !startup.Active,
+            "A first-person start consumes the single startup decision without entering shoulder");
+        Check(!startup.ResolveStartup(true) && !startup.Active,
+            "A later third-person transition cannot trigger a consumed startup decision");
+        startup.ArmStartup();
+        startup.Configure(true, false);
+        Check(startup.ResolveStartup(true) && startup.Active && !startup.Automatic && !startup.MovementAutomatic,
+            "A third-person login resolves once into a manual shoulder view");
+        startup.Configure(true, false);
+        Check(startup.Active, "The automatic startup entry survives normal manual-shoulder configuration");
+        Check(startup.AllowToggle(200, true) && !startup.Active && !startup.ResolveStartup(true),
+            "Leaving the startup shoulder view does not arm another attempt");
+        startup.ArmStartup();
+        startup.Reset();
+        Check(!startup.ResolveStartup(true) && !startup.Active,
+            "Reset discards a pending startup decision until the next login event");
 
         static Vector3 Simulate(int fps, float seconds, float limit, bool stopped)
         {

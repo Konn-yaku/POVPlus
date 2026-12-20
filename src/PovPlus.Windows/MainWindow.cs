@@ -215,6 +215,13 @@ public partial class MainWindow : Window, IDisposable
         Card("视角切换", () =>
         {
             Toggle("将越肩视角加入视角切换循环", ref Config.ShoulderCycleEnabled);
+            if (Config.ShoulderCycleEnabled)
+            {
+                ImGui.Indent(SettingsUi.Em);
+                Toggle("登录后自动进入越肩视角", ref Config.ShoulderOnLogin,
+                    "每次登录并进入正常游戏世界后只检测一次：若当时是第三人称则自动进入越肩，若当时是第一人称则不操作且之后也不会自动补切。");
+                ImGui.Unindent(SettingsUi.Em);
+            }
             Toggle("移动时自动切换到越肩", ref Config.ShoulderOnMove,
                 "从第三人称起步时自动切到越肩，停稳后回到第三人称。手动选择的越肩会一直保留。第一人称不受影响。若同时开启上坐骑自动切换，骑乘期间以坐骑设置为准。");
             if (Config.ShoulderOnMove)
@@ -230,6 +237,7 @@ public partial class MainWindow : Window, IDisposable
         }, () =>
         {
             Config.ShoulderCycleEnabled = Factory.ShoulderCycleEnabled;
+            Config.ShoulderOnLogin = Factory.ShoulderOnLogin;
             Config.ShoulderOnMove = Factory.ShoulderOnMove;
             Config.PauseShoulderOnMoveInCombat = Factory.PauseShoulderOnMoveInCombat;
             Config.ShoulderOnMount = Factory.ShoulderOnMount;

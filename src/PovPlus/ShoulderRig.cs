@@ -173,6 +173,7 @@ internal sealed class ShoulderCycle
     internal bool Active { get; private set; }
     private bool? wasRiding;
     private PovPerspective? restore;
+    private bool startupPending;
     internal bool Automatic => restore.HasValue;
     private ShoulderMovementSwitch movement;
     internal bool MovementAutomatic { get; private set; }
@@ -204,6 +205,23 @@ internal sealed class ShoulderCycle
         movement.ManualOverride();
         Active = includeShoulder && thirdPerson && !Active;
         return allowNative = !Active;
+    }
+
+    internal void ArmStartup() => startupPending = true;
+
+    // Resolve the single startup decision for this login. A first-person start
+    // consumes the opportunity without changing anything. An accepted start is
+    // a manual shoulder selection, so later automatic rules never undo it.
+    internal bool ResolveStartup(bool enterShoulder)
+    {
+        if (!startupPending) return false;
+        startupPending = false;
+        if (!enterShoulder || Active) return false;
+        restore = null;
+        MovementAutomatic = false;
+        movement.ManualOverride();
+        Active = true;
+        return true;
     }
 
     internal PovPerspective? MovementTarget(uint frame, nint player, Vector3 position, float dt,
@@ -280,6 +298,7 @@ internal sealed class ShoulderCycle
         lastFrame = null;
         wasRiding = null;
         restore = null;
+        startupPending = false;
         FirstPersonDistance = 0;
     }
 }
