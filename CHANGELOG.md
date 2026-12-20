@@ -11,6 +11,9 @@
 - 移除设置界面已失效的“额外距离”滑块，更新说明、英文翻译、预览及清理脚本 `scripts/clean-build.ps1`。<br>
   Removed the obsolete extra-distance slider, updated help text, English translations and previews, and added the `scripts/clean-build.ps1` cleanup helper.
 
+- 步行和骑乘越肩的左键自由观察改为松开后保持当前朝向，不再自动回正到拖动前的位置。按住左键期间仍保留原来的移动方向，松开后恢复正常相对镜头的移动方向；右键可随时接管。<br>
+  Shoulder free look now keeps the current camera orientation after LMB is released instead of recentering. The original movement heading is still preserved while LMB is held; normal camera-relative movement resumes after release, and RMB can take over at any time.
+
 ## 1.8.9.2 — 2026-12-20
 
 - 在 `/pov` → 通用 → 视角切换 →「移动时自动切换到越肩」下新增「战斗时不生效」，默认开启。战斗中走位时，镜头会保持你选定的第三人称距离。<br>

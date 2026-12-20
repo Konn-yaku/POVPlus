@@ -26,6 +26,7 @@ Current changes in this branch:
 
   For the default `1.50–4.00 m` range, `K = 7.4` and `B = -9.6`; `1.50 m → 1.50 m` and `4.00 m → 20.00 m`.
 - **Wheel zoom works throughout combat.** Wheel input changes the mapped physical distance and is inverted back into the saved shoulder distance. Existing transition weights, shoulder/height offsets, native camera bounds and collision remain active. Mounted combat and fixed-distance profiles are not range-scaled.
+- **Shoulder free look keeps its orientation.** Hold the left mouse button to look around while keeping the original movement direction. Releasing it leaves the camera at the current orientation instead of recentering, and movement then resumes using the game's normal camera-relative direction.
 - **Legacy settings still load.** `CombatShoulder.Distance` is retained only for reading old configurations and presets; it no longer acts as an additive offset. The obsolete extra-distance slider was replaced by an explanation in the settings UI.
 - **Local cleanup script.** [scripts/clean-build.ps1](scripts/clean-build.ps1) removes `bin/obj/__pycache__` intermediates, accepts `-WhatIf`, and preserves `artifacts`.
 
@@ -67,7 +68,7 @@ Manual packages are available in [Releases](https://github.com/pascalial98-hue/P
 | On-foot and mounted cameras | On-foot and mounted views remember their own zoom distance and have separate framing and zoom limits. Mounts also have adjustable tracking lag, recovery when stopping, and cornering sway. |
 | Combat camera | On foot, adjust extra shoulder position and height, with separate entry and exit transition times. At full combat weight the wheel range maps linearly onto the native `1.50–20.00 m` third-person zoom range, allowing wheel zoom during combat. |
 | Speed-based zoom | Enable speed-based zoom separately on foot and on mounts. The camera pulls back slightly at cruising speed and farther as you accelerate, then returns to your chosen zoom when you stop. Pullback and return times are adjustable. |
-| Shoulder free look | Hold the left mouse button to look around in either shoulder view. On release, the camera eases back while your character keeps moving in the original direction. Hold the right button to steer during the return. |
+| Shoulder free look | Hold the left mouse button to look around in either shoulder view while keeping the original movement direction. Releasing it keeps the current camera orientation instead of recentering; normal camera-relative movement resumes. |
 | Flight motion | Adjust camera sway, turn banking and weather sway. Gusts are strongest in level flight during gales, heavy rain and blizzards. |
 | Glide field of view | Use Mounted camera → Flight in /pov to enable glide FOV. Add up to 60° of field of view, with separate delays and transition times for starting and ending a glide. |
 | Camera presets | Manage camera setups on the Presets page in /pov. Presets include viewpoint calibration and first-person, on-foot and mounted shoulder settings. Import JSON and export one preset or all of them. |

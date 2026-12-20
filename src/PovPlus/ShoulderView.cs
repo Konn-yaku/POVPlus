@@ -61,7 +61,6 @@ internal sealed unsafe class ShoulderView : IDisposable
     private uint? perspectiveRequestFrame;
     private nint perspectiveActor;
     private ShoulderFreeLook freeLook;
-    private uint? freeLookReturnFrame;
     private CameraValueOverride orbitFloor;
     private float originalDistance, entryTime, zoomTime, blend, mountWeight;
     private float combatPhase;
@@ -158,8 +157,7 @@ internal sealed unsafe class ShoulderView : IDisposable
             {
                 // Capture before native rotation consumes this frame's mouse input.
                 var yaw = freeLook.Active ? 0 : nativeYaw ?? movementYaw.Original(owner);
-                freeLook.UpdateInput(buttons, input->MouseDragActive,
-                    new Vector2(owner->currentHRotation, owner->currentVRotation), yaw);
+                freeLook.UpdateInput(buttons, input->MouseDragActive, yaw);
                 return freeLook.Active;
             }
         }
@@ -217,7 +215,6 @@ internal sealed unsafe class ShoulderView : IDisposable
         {
             try
             {
-                ReturnFreeLook();
                 if (InWorld() && Service.ObjectTable.LocalPlayer!.Address == actor &&
                     ShoulderLens.Valid(camera->FoV, camera->MinFoV, camera->MaxFoV))
                 {
@@ -235,18 +232,6 @@ internal sealed unsafe class ShoulderView : IDisposable
             fov.Restore(ref camera->FoV);
             if ((GameCamera*)camera == owner && perspective.Active && !HasPerspectiveBlend(owner)) perspective.Reset();
         }
-    }
-
-    private void ReturnFreeLook()
-    {
-        if (!TrackFreeLook() || !freeLook.Returning) return;
-        var framework = Framework.Instance();
-        if (framework == null || freeLookReturnFrame == framework->FrameCounter) return;
-        freeLookReturnFrame = framework->FrameCounter;
-        var orbit = freeLook.AdvanceReturn(ShoulderRig.Bound(framework->FrameDeltaTime, 0, 0.25f, 0));
-        owner->currentHRotation = orbit.X;
-        owner->currentVRotation = owner->minVRotation <= owner->maxVRotation
-            ? Math.Clamp(orbit.Y, owner->minVRotation, owner->maxVRotation) : orbit.Y;
     }
 
     private float UpdateGlideWeight()
@@ -808,7 +793,6 @@ internal sealed unsafe class ShoulderView : IDisposable
         }
         actor = 0;
         freeLook = default;
-        freeLookReturnFrame = null;
         motionFrame = null;
         combatPhase = 0;
         combatFraming = default;

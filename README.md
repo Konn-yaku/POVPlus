@@ -29,6 +29,7 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 
   对默认范围 `1.50～4.00 m`，`K = 7.4`、`B = -9.6`；`1.50 m → 1.50 m`，`4.00 m → 20.00 m`。
 - **战斗中滚轮恢复完整缩放。** 滚轮改变映射后的物理距离，再反算并保存为越肩距离；进战、脱战继续使用可配置的平滑过渡。肩位和高度补偿保留，原生相机上下限与遮挡仍生效；骑乘和固定距离配置不参与区间缩放。
+- **越肩左键自由观察保持朝向。** 按住左键时镜头可自由转动并保持原移动方向；松开后停留在当前朝向，不再自动回正，随后移动方向恢复为游戏原生相对镜头的计算。
 - **旧配置兼容。** `CombatShoulder.Distance` 字段只为读取旧配置与预设而保留，不再作为加法偏移参与计算；设置界面的旧“额外距离”滑块已由映射说明取代。
 - **本地清理脚本。** [scripts/clean-build.ps1](scripts/clean-build.ps1) 可删除 `bin/obj/__pycache__` 等中间产物，支持 `-WhatIf` 预览，不会删除 `artifacts`。
 
@@ -66,8 +67,8 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 - 在「视点与跟随 → 画面」可设置加速时的额外视场角。速行、慢跑增益、冲刺和快速骑乘时随实际速度拉宽。<br>
   In View & tracking → View, set the extra field of view for Peloton, Jog, Sprint and fast mounted travel. It scales with actual speed.
 
-- 步行和骑乘越肩均支持左键自由观察。松开左键后，镜头平滑回位，人物沿原方向继续移动。回位途中可按右键接管方向。<br>
-  Hold the left mouse button to look around in either shoulder view. On release, the camera eases back while your character keeps moving in the original direction. Hold the right button to steer during the return.
+- 步行和骑乘越肩均支持左键自由观察。按住期间可自由转动镜头并保持原来的移动方向；松开左键后保持当前朝向，不再自动回正，随后恢复游戏原生的相对镜头移动。<br>
+  Hold the left mouse button to look around in either shoulder view while keeping the original movement direction. Releasing it keeps the current camera orientation instead of recentering; normal camera-relative movement resumes.
 
 - 速度拉远新增独立的拉远和收回过渡时间，步行和骑乘各自保存，也可随镜头预设导入导出。<br>
   Speed-based zoom now has independent pullback and return times for on-foot and mounted cameras. Both settings are saved in camera presets and included in JSON import and export.

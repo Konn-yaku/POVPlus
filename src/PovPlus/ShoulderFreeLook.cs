@@ -1,29 +1,26 @@
 using System;
-using System.Numerics;
 using FFXIVClientStructs.FFXIV.Client.Game.Control;
 
 namespace PovPlus;
 
+// Hold LMB to keep the original travel heading while looking around. Releasing
+// LMB ends the temporary heading override but deliberately leaves the camera
+// at the orientation reached by the player instead of recentering it.
 internal struct ShoulderFreeLook
 {
-    internal const float ReturnSeconds = 0.28f;
     private const int Left = (int)InputManager.MouseButtonHoldState.Left;
     private const int Right = (int)InputManager.MouseButtonHoldState.Right;
 
-    private enum Phase { Idle, Looking, Returning }
-
-    private Phase phase;
-    private float movementYaw, returnTime;
-    private Vector2 originalOrbit, releaseOrbit;
-    internal readonly bool Active => phase != Phase.Idle;
-    internal readonly bool Returning => phase == Phase.Returning;
+    private bool active;
+    private float movementYaw;
+    internal readonly bool Active => active;
 
     internal static bool LeftDrag(int buttons, bool dragging) =>
         dragging && buttons == Left;
 
-    internal void UpdateInput(int buttons, bool dragging, Vector2 orbit, float nativeYaw)
+    internal void UpdateInput(int buttons, bool dragging, float nativeYaw)
     {
-        if ((buttons & Right) != 0 || !float.IsFinite(orbit.X) || !float.IsFinite(orbit.Y))
+        if ((buttons & Right) != 0)
         {
             this = default;
             return;
@@ -35,36 +32,14 @@ internal struct ShoulderFreeLook
             {
                 if (!float.IsFinite(nativeYaw)) return;
                 movementYaw = nativeYaw;
-                originalOrbit = orbit;
+                active = true;
             }
-            phase = Phase.Looking;
         }
-        else if (phase == Phase.Looking && buttons != Left)
-        {
-            phase = Phase.Returning;
-            releaseOrbit = orbit;
-            returnTime = 0;
-        }
+        else if ((buttons & Left) == 0) active = false;
     }
 
-    internal readonly float MovementYaw(float nativeYaw) => Active ? movementYaw : nativeYaw;
+    internal readonly float MovementYaw(float nativeYaw) => active ? movementYaw : nativeYaw;
 
-    internal readonly int RotationMode(int nativeMode) => Returning && nativeMode == 0
-        ? 3 : StationaryLook.CameraRotationMode(nativeMode, Active);
-
-    internal Vector2 AdvanceReturn(float dt)
-    {
-        returnTime += dt;
-        if (returnTime >= ReturnSeconds)
-        {
-            phase = Phase.Idle;
-            return originalOrbit;
-        }
-
-        var fraction = returnTime / ReturnSeconds;
-        var weight = fraction * fraction * (3 - 2 * fraction);
-        var delta = FirstPersonMath.Wrap(originalOrbit.X - releaseOrbit.X);
-        return new Vector2(FirstPersonMath.Wrap(releaseOrbit.X + delta * weight),
-            float.Lerp(releaseOrbit.Y, originalOrbit.Y, weight));
-    }
+    internal readonly int RotationMode(int nativeMode) =>
+        StationaryLook.CameraRotationMode(nativeMode, active);
 }

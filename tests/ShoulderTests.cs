@@ -855,35 +855,41 @@ internal static partial class Program
             "Right drag and native two-button movement keep their ordinary heading");
 
         var look = new ShoulderFreeLook();
-        var start = new Vector2(2.95f, -0.35f);
-        var end = new Vector2(-2.8f, 0.25f);
-        look.UpdateInput(left, true, start, float.NaN);
+        const float start = 2.95f;
+        const float end = -2.8f;
+        look.UpdateInput(left, true, float.NaN);
         Check(!look.Active, "Wait for a valid movement heading before engaging free look");
-        look.UpdateInput(left, true, start, start.X);
-        look.UpdateInput(left, false, end, end.X);
-        Check(Near(look.MovementYaw(end.X), start.X) && look.Active && !look.Returning,
+        look.UpdateInput(left, true, start);
+        look.UpdateInput(left, false, end);
+        Check(Near(look.MovementYaw(end), start) && look.Active && look.RotationMode(1) == 3,
             "Keep the original heading during left drag even when the mouse stops moving");
-        Check(look.RotationMode(1) == 3 && look.RotationMode(2) == 2,
+        Check(look.RotationMode(2) == 2 && look.RotationMode(0) == 0,
             "Free look removes camera-driven character turning");
+        look.UpdateInput(left, false, float.NaN);
+        Check(look.Active && Near(look.MovementYaw(end), start),
+            "Invalid native heading while holding the drag cannot discard the captured movement direction");
 
-        look.UpdateInput(0, false, end, end.X);
-        Check(look.Returning && Near(look.MovementYaw(end.X), start.X) && look.RotationMode(0) == 3,
-            "Release keeps the heading while the plugin returns the camera");
-        var halfway = look.AdvanceReturn(ShoulderFreeLook.ReturnSeconds / 2);
-        Check(look.Returning && MathF.Abs(FirstPersonMath.Wrap(halfway.X - start.X)) < 0.3f &&
-            Near(halfway.Y, (start.Y + end.Y) / 2), "Recenter takes the shortest yaw path and restores pitch smoothly");
-        Check(look.AdvanceReturn(ShoulderFreeLook.ReturnSeconds / 2) == start &&
-            !look.Active && Near(look.MovementYaw(start.X), start.X), "Release the movement heading only after orbit alignment");
+        look.UpdateInput(0, false, end);
+        Check(!look.Active && look.MovementYaw(end) == end && look.RotationMode(1) == 1 && look.RotationMode(0) == 0,
+            "Release ends the heading override and leaves the camera at the looked-at orientation");
+        look.UpdateInput(0, false, end);
+        Check(!look.Active && look.MovementYaw(end) == end,
+            "A released free look does not retain any pending recenter");
 
-        look.UpdateInput(left, true, start, start.X);
-        look.UpdateInput(0, false, end, end.X);
-        halfway = look.AdvanceReturn(ShoulderFreeLook.ReturnSeconds / 2);
-        look.UpdateInput(left, true, halfway, halfway.X);
-        Check(!look.Returning && Near(look.MovementYaw(halfway.X), start.X),
-            "Re-grabbing the camera mid-return keeps the original movement heading");
-        look.UpdateInput(right, true, halfway, halfway.X);
-        Check(!look.Active && look.RotationMode(1) == 1 && Near(look.MovementYaw(halfway.X), halfway.X),
+        look.UpdateInput(left, true, end);
+        Check(look.Active && Near(look.MovementYaw(start), end) && look.RotationMode(1) == 3,
+            "A new drag captures the current orientation instead of restoring an older one");
+        look.UpdateInput(left, false, end);
+        Check(look.Active && Near(look.MovementYaw(start), end),
+            "Holding the mouse without dragging keeps the newly captured heading");
+        look.UpdateInput(right, true, end);
+        Check(!look.Active && look.RotationMode(1) == 1 && look.MovementYaw(end) == end,
             "Right drag can take over immediately");
+        look.UpdateInput(left, true, end);
+        look.UpdateInput(0, false, end);
+        look.UpdateInput(left, false, end);
+        Check(!look.Active && look.MovementYaw(end) == end,
+            "A plain left click after release does not restart free look");
     }
 
     private static void TestShoulderPerspectiveBlend()
