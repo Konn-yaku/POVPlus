@@ -1,5 +1,16 @@
 # Changelog / 更新记录
 
+## 1.8.9.2 — 2026-12-20
+
+- 在 `/pov` → 通用 → 视角切换 →「移动时自动切换到越肩」下新增「战斗时不生效」，默认开启。战斗中走位时，镜头会保持你选定的第三人称距离。<br>
+  **Pause in combat** is on by default under `/pov` → General → Perspective switching → **Switch to shoulder view while moving**. Moving in combat no longer switches you out of your chosen third-person distance.
+
+- 如果进战前因移动自动切入越肩，进战时镜头会平滑回到原来的第三人称距离。手动选择的越肩会保留。脱战后恢复自动切换。<br>
+  If movement put you in shoulder view, entering combat eases the camera back to your previous third-person distance. Shoulder view stays active if you selected it manually. Automatic switching resumes after combat.
+
+- 新选项随镜头预设保存。想在战斗中继续自动切换时，关闭「战斗时不生效」即可。<br>
+  Camera presets save this option. Turn off **Pause in combat** to keep switching automatically during combat.
+
 ## 1.8.9.1 — 2026-12-19
 
 - 改善「第三人称电影镜头」在连续点按 WASD 时的稳定性。快速换向或松开侧移键时，镜头不再把每次方向变化都当作急转弯。<br>

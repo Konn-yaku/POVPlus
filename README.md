@@ -2,7 +2,7 @@
 
 ![POV+ Enhanced](https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-preview-v2.png)
 
-**中文 / English · 1.8.9.1** · [English only](README.en.md)
+**中文 / English · 1.8.9.2** · [English only](README.en.md)
 
 基于 Tiraesias 的 POV+ Beta 制作的国服第一人称增强分支。<br>
 An immersive first-person camera for FFXIV CN, built on Tiraesias's POV+ Beta.
@@ -20,6 +20,9 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 
 - 在 `/pov` → 通用 → 视角切换 中开启「移动时自动切换到越肩」（默认关闭）。从第三人称起步时自动切入越肩，停稳后回到第三人称。手动选择的越肩会保留，第一人称不受影响。两项自动切换同时开启时，骑乘期间以坐骑设置为准。<br>
   Enable **Switch to shoulder view while moving** under `/pov` → General → Perspective switching. This option is off by default. Start moving in third person to enter shoulder view and stop to return. Manually selected shoulder view stays on. First person is unaffected. The mount option takes priority while riding if both are enabled.
+
+- 「移动时自动切换到越肩」下的「战斗时不生效」默认开启。进战时，自动切入的越肩会平滑回到原来的第三人称距离，手动选择的越肩会保留。脱战后恢复自动切换。<br>
+  **Pause in combat** is on by default. If movement switched you to shoulder view, entering combat restores your previous third-person distance. Manual shoulder view stays active. Automatic switching resumes after combat.
 
 - 在 `/pov` → 通用 → 高级 中开启「集体动作（GPose）中启用视点绑定」。选中自己时，视点跟随拍照角色的头部。选中其他角色时，使用游戏原生镜头。此开关默认关闭，随预设保存。<br>
   Enable **Bind camera position in GPose** under `/pov` → General → Advanced. Select yourself to follow your posed character’s head or select another character to use the game camera. This option is off by default and saved with presets.

@@ -12,12 +12,13 @@ internal static partial class Program
             var cycle = new ShoulderCycle();
             var dt = 1f / fps;
             uint frame = 0;
+            bool combatPause = false;
             var position = new Vector3(400, 50, -100);
             PovPerspective? Step(float speed, bool first = false, bool hold = false)
             {
                 cycle.Configure(include, false, true);
                 position.X += speed * dt;
-                var target = cycle.MovementTarget(++frame, 1, position, dt, false, false, first);
+                var target = cycle.MovementTarget(++frame, 1, position, dt, false, false, first, combatPause);
                 if (!hold && target.HasValue) cycle.CompleteMovementSwitch(target.Value);
                 return target;
             }
@@ -52,6 +53,32 @@ internal static partial class Program
             Run(0.2f, 6);
             cycle.Configure(include, false, false);
             Check(!cycle.Active && !cycle.MovementAutomatic, "Turning the option off releases a movement-owned view");
+
+            Run(.5f, 0);
+            for (var i = 0; i < fps; ++i) Step(6, hold: true);
+            combatPause = true;
+            Check(Run(1, 6) + Run(1, 0) + Run(1, -6) == 0 && !cycle.Active,
+                "Combat discards a pending start and ignores repeated movement");
+            combatPause = false;
+            Check(Step(-6) == null && Run(.3f, -6) == 1 && cycle.MovementAutomatic,
+                "Leaving combat requires fresh travel before resuming shoulder view");
+            combatPause = true;
+            Check(Step(-6, hold: true) == third && cycle.Active && Step(-6) == third && !cycle.Active,
+                "Combat returns only the movement-owned view and retries when the camera was busy");
+            Check(Run(.6f, 6) + Run(1, 0) + Run(.6f, 6, first: true) == 0 && !cycle.Active,
+                "No further switches in combat, including first person");
+            combatPause = false;
+            Check(Run(.6f, 0) == 0 && Run(.6f, 6) == 1 && Run(.6f, 0) == 1,
+                "Standing still after combat leaves the original view until the next start");
+            if (include)
+            {
+                Check(!cycle.AllowToggle(++frame, true) && cycle.Active, "Enter manual shoulder before combat");
+                combatPause = true;
+                Check(Run(.6f, 6) + Run(.6f, 0) == 0 && cycle.Active && !cycle.MovementAutomatic,
+                    "Combat pause preserves a manually chosen shoulder view");
+                Check(cycle.AllowToggle(++frame, true) && cycle.AllowToggle(++frame, false) &&
+                    Run(.6f, 6) == 0 && !cycle.Active, "Manual cycling is still available in combat");
+            }
         }
 
         var c = new ShoulderCycle();
@@ -104,6 +131,8 @@ internal static partial class Program
         c.MountTarget(++f, false, third);
         Check(c.MountTarget(++f, true, third) == shoulder, "Mount takes precedence");
         c.CompleteMountSwitch(third);
+        Check(c.MovementTarget(++f, 2, pos, .02f, true, true, false, pauseForCombat: true) == null && c.Automatic,
+            "Pausing movement in combat leaves the mount's own return view intact");
         Check(Simulate(50, Vector3.UnitZ * 10, true, true) + Simulate(50, Vector3.Zero, true, true) == 0 &&
             c.MountTarget(++f, false, shoulder) == third, "Stopping on a mount preserves the original return view");
         c.CompleteMountSwitch(shoulder);

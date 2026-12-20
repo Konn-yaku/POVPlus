@@ -207,7 +207,7 @@ internal sealed class ShoulderCycle
     }
 
     internal PovPerspective? MovementTarget(uint frame, nint player, Vector3 position, float dt,
-        bool riding, bool onMount, bool firstPerson)
+        bool riding, bool onMount, bool firstPerson, bool pauseForCombat = false)
     {
         if (Automatic || (onMount && riding))
         {
@@ -215,6 +215,13 @@ internal sealed class ShoulderCycle
             // in shoulder view while hovering or parked.
             movement = default;
             return null;
+        }
+        if (pauseForCombat)
+        {
+            // Discard pending starts. Return through the normal transition so
+            // free look and camera permission can delay it without losing zoom.
+            movement = default;
+            return MovementAutomatic && !firstPerson && lastFrame != frame ? PovPerspective.ThirdPerson : null;
         }
         var enter = movement.Sample(player, position, dt, riding, MovementAutomatic,
             firstPerson || lastFrame == frame);

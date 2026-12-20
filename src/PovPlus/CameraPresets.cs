@@ -45,6 +45,7 @@ internal static class CameraPresets
             nameof(Configuration.FirstPersonPreserveEars), nameof(Configuration.FirstPersonDetailHideRadius), nameof(Configuration.FirstPersonKeepNearObjects),
             nameof(Configuration.FirstPersonReduceSelfVfx), nameof(Configuration.FirstPersonVfxRadius), nameof(Configuration.FirstPersonVfxOpacity),
             nameof(Configuration.ShoulderCycleEnabled), nameof(Configuration.ShoulderOnMove),
+            nameof(Configuration.PauseShoulderOnMoveInCombat),
             nameof(Configuration.ShoulderOnMount), nameof(Configuration.PerspectiveTransitionSeconds),
             nameof(Configuration.ThirdPersonFramingEnabled), nameof(Configuration.ThirdPersonLeadPercent),
             nameof(Configuration.ThirdPersonReturnSeconds),

@@ -335,7 +335,8 @@ internal sealed unsafe class ShoulderView : IDisposable
         var player = Service.ObjectTable.LocalPlayer!;
         var frame = framework->FrameCounter;
         var target = cycle.MovementTarget(frame, player.Address, player.Position, dt,
-            IsRiding(), Config.ShoulderOnMount, owner->mode == 0);
+            IsRiding(), Config.ShoulderOnMount, owner->mode == 0,
+            pauseForCombat: Config.PauseShoulderOnMoveInCombat && Service.Condition[ConditionFlag.InCombat]);
         if (target == null || owner->mode != 1 || perspectiveRequestFrame == frame || freeLook.Active ||
             !ValidZoomBounds() || InputManager.Instance()->GetInputStatus(TogglePerspective) ||
             gate.Original(owner) == 0) return;

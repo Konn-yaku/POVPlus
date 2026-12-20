@@ -217,6 +217,13 @@ public partial class MainWindow : Window, IDisposable
             Toggle("将越肩视角加入视角切换循环", ref Config.ShoulderCycleEnabled);
             Toggle("移动时自动切换到越肩", ref Config.ShoulderOnMove,
                 "从第三人称起步时自动切到越肩，停稳后回到第三人称。手动选择的越肩会一直保留。第一人称不受影响。若同时开启上坐骑自动切换，骑乘期间以坐骑设置为准。");
+            if (Config.ShoulderOnMove)
+            {
+                ImGui.Indent(SettingsUi.Em);
+                Toggle("战斗时不生效", ref Config.PauseShoulderOnMoveInCombat,
+                    "战斗中暂停移动自动切换。若进战前因移动自动切入越肩，镜头会回到原来的第三人称距离。手动选择的视角不受影响，脱战后恢复自动切换。");
+                ImGui.Unindent(SettingsUi.Em);
+            }
             Toggle("上坐骑时自动切换到越肩", ref Config.ShoulderOnMount,
                 "从第一或第三人称上坐骑时切到越肩，下坐骑后恢复原视角。骑乘中手动切换过视角则保留你的选择。无需将越肩加入切换循环。");
             Slider("视角切换过渡时间（秒）", ref Config.PerspectiveTransitionSeconds, 0, ShoulderPerspectiveBlend.MaxDuration, ShoulderPerspectiveBlend.DefaultDuration, "%.2f s");
@@ -224,6 +231,7 @@ public partial class MainWindow : Window, IDisposable
         {
             Config.ShoulderCycleEnabled = Factory.ShoulderCycleEnabled;
             Config.ShoulderOnMove = Factory.ShoulderOnMove;
+            Config.PauseShoulderOnMoveInCombat = Factory.PauseShoulderOnMoveInCombat;
             Config.ShoulderOnMount = Factory.ShoulderOnMount;
             Config.PerspectiveTransitionSeconds = Factory.PerspectiveTransitionSeconds;
         },

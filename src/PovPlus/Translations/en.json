@@ -179,6 +179,8 @@
   "上坐骑后自动使用这组参数。镜头跟随骑手肩位，地面骑行与飞行共用。": "Mounting automatically selects these settings. The camera follows the rider’s shoulder both on the ground and in flight.",
   "将越肩视角加入视角切换循环": "Include shoulder view in the perspective cycle",
   "移动时自动切换到越肩": "Switch to shoulder view while moving",
+  "战斗时不生效": "Pause in combat",
+  "战斗中暂停移动自动切换。若进战前因移动自动切入越肩，镜头会回到原来的第三人称距离。手动选择的视角不受影响，脱战后恢复自动切换。": "If movement switched you to shoulder view, entering combat restores your previous third-person distance. Manual choices stay in effect. Automatic switching resumes after combat.",
   "从第三人称起步时自动切到越肩，停稳后回到第三人称。手动选择的越肩会一直保留。第一人称不受影响。若同时开启上坐骑自动切换，骑乘期间以坐骑设置为准。": "Start moving in third person to enter shoulder view. Stop briefly to return to third person. If you choose shoulder view manually, it stays on when you stop. First person is unaffected. If switching on mount is also enabled, it takes priority while riding.",
   "上坐骑时自动切换到越肩": "Switch to shoulder view on mount",
   "从第一或第三人称上坐骑时切到越肩，下坐骑后恢复原视角。骑乘中手动切换过视角则保留你的选择。无需将越肩加入切换循环。": "Mounting in first or third person switches to shoulder view. Dismounting restores your previous view unless you changed it manually during the ride. This works even if shoulder view is outside the camera cycle.",

@@ -13,6 +13,7 @@ public class Configuration : IPluginConfiguration
     public List<CameraPreset> Presets { get; set; } = new();
     public bool ShoulderCycleEnabled;
     public bool ShoulderOnMove;
+    public bool PauseShoulderOnMoveInCombat = true;
     public bool ShoulderOnMount;
     public bool ThirdPersonFramingEnabled;
     public float ThirdPersonLeadPercent = ThirdPersonFraming.DefaultPercent;
